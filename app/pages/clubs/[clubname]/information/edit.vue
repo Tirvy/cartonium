@@ -97,7 +97,7 @@ const snackbarText = ref('');
 getInitialValues();
 
 async function getInitialValues() {
-    const data: { text_delta: any } = await $fetch('/api/supabase/club-info', {
+    const data: { text_delta: any } = await $fetch('/api/db/club-info', {
         query: {
             clubid: currentClub.value.id,
         }
@@ -113,7 +113,7 @@ async function saveToDatabase() {
         return;
     }
     loaders.value.save = true;
-    let ret: any = await $fetch('/api/supabase/club-info', {
+    let ret: any = await $fetch('/api/db/club-info', {
         method: "POST",
         body: {
             club_id: currentClub.value.id,

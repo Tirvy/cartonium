@@ -2,7 +2,7 @@
 definePageMeta({
   layout: "login",
 })
-const user = useSupabaseUser()
+const { user } = useUserSession()
 const defaultPage = useDefaultPage();
 
 watch(user, () => {

@@ -16,11 +16,10 @@
 </template>
 
 <script setup>
-const client = useSupabaseClient()
-const user = useSupabaseUser()
+const { user, clear } = useUserSession()
 
 const logout = async () => {
-  await client.auth.signOut()
+  await clear()
   navigateTo('/')
 }
 

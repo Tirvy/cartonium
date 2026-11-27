@@ -1,56 +1,47 @@
 # Dockerfile
 
-# Use an official Node.js runtime as the base image
-FROM node:20-alpine
+# glibc-based image so the embedded PostgreSQL binaries can run.
+FROM node:20-slim
 
-# ARGS for js usage
-ARG SUPABASE_URL
-ARG SUPABASE_KEY
+# ARGS for runtime configuration
 ARG NUXT_BOT_TOKEN
-ARG NUXT_TELEGRAM_PASSWORD_GENERATOR
 ARG NUXT_BOT_LOGER_TOKEN
 ARG NUXT_BOT_LUBA_TOKEN
 ARG NUXT_BOT_LUBA_SPREADSHEET
 
 # ARGS for docker build
 ARG GOOGLE_CREDS_URL
-ARG SUPABASE_ACCESS_TOKEN
-ARG NITRO_PORT=80
-ARG PORT=80
+ARG NITRO_PORT=3000
 
-# Set the working directory in the container
 WORKDIR /app
 
-# Copy package.json and package-lock.json to the container
-COPY package.json ./
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends wget ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 # Getting gcreds
-# ADD ${GOOGLE_CREDS_URL} creds.json
-RUN apk add --update wget && \
-    wget -O creds.json `echo ${GOOGLE_CREDS_URL} | tr -d \'`
-
-# Setup local supabase
-RUN npx supabase login --token ${SUPABASE_ACCESS_TOKEN}
-RUN mkdir .generated
-RUN npm run type
+RUN if [ -n "$GOOGLE_CREDS_URL" ]; then wget -O creds.json "$(echo $GOOGLE_CREDS_URL | tr -d \')"; fi
 
 # Install dependencies
-# limited to 1000 cuz current hosting is this much powerfull @tirvy
-RUN NODE_OPTIONS=--max_old_space_size=950 npm install
+COPY package.json package-lock.json ./
+RUN NODE_OPTIONS=--max_old_space_size=950 npm ci
 
-
-# Copy the rest of the application files to the container
+# Copy the rest of the application files
 COPY . .
 
-# Build the Next.js application for production
-# limited to 1000 cuz current hosting is this much powerfull @tirvy
+# Build the application
 RUN NODE_OPTIONS=--max-old-space-size=950 npm run build
 
+# Embedded Postgres refuses to run as root.
+RUN groupadd -r cartonium \
+    && useradd -r -g cartonium cartonium \
+    && mkdir -p /app/.data \
+    && chown -R cartonium:cartonium /app
 
-ENV PORT=$PORT
 ENV NODE_ENV=production
+ENV NITRO_PORT=$NITRO_PORT
+EXPOSE $NITRO_PORT
 
-#EXPOSE 3000
-#EXPOSE 80
-EXPOSE ${NITRO_PORT}
+USER cartonium
+
 CMD ["node", ".output/server/index.mjs"]

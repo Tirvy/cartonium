@@ -2,20 +2,18 @@
 
 ## PROJECT
 NAME: cartonium (Cartonis) | ROLE: boardgame club site — gatherings, collections, schedules
-STACK: Nuxt 4 + Vuetify + Supabase + i18n(ru/en) + Nitro tasks + Telegram bots
-AUTH: Telegram Login Widget → HMAC verify → synthetic email/password → Supabase tokens in query
+STACK: Nuxt 4 + Vuetify + local PostgreSQL (Kysely/pg) + i18n(ru/en) + Nitro tasks + Telegram bots
+AUTH: Telegram Login Widget → HMAC verify → upsert users/profiles → nuxt-auth-utils session cookie
 AI_DOCS: AGENTS.md | CODE_MAP.md | docs/ | .cursor/rules/*.mdc
 
 ## COMMANDS
 DEV: npm run dev
-DEV_NOTE: binds 0.0.0.0:80 (nuxt.config); README mentions :3000
+DEV_NOTE: binds 0.0.0.0:80 (nuxt.config); Telegram login requires this port
 DEV_HOST: npm run devhost
 BUILD: npm run build
 START_PROD: node .output/server/index.mjs
 PREVIEW: npm run preview
-TYPES: npm run type
-TYPES_LOCAL: npm run type-local
-TYPES_SH: sh execs/supabase-type.sh
+CREATE_USER: npm run db:create-user -- --email --password [--name]
 DOCKER_BUILD: docker build . -t cartonis -f Dockerfile
 DOCKER_RUN: docker run -p 80:80 --env-file .env -d cartonis
 DOCKER_LOCAL: sh execs/docker-builder.sh
@@ -24,24 +22,27 @@ FORMAT: npm run format
 FORMAT_CHECK: npm run format:check
 
 ## CONFIG / ROOT
-FILE: nuxt.config.ts | ROLE: Nuxt modules, i18n, supabase redirects, nitro tasks, port 80
+FILE: nuxt.config.ts | ROLE: Nuxt modules, i18n, session runtimeConfig, Nitro storage, port 80
 FILE: vuetify.config.ts | ROLE: light/dark themes, VBtn defaults, locale ru
 FILE: tsconfig.json | ROLE: extends .nuxt/tsconfig; verbatimModuleSyntax false
-FILE: Dockerfile | ROLE: node:20-alpine build + CMD .output/server/index.mjs
+FILE: Dockerfile | ROLE: node:20 build + CMD .output/server/index.mjs
 FILE: .env.dist | ROLE: env template (names only below)
 FILE: .dockerignore | ROLE: docker ignore rules
 FILE: package.json | ROLE: scripts + deps
 FILE: README.md | ROLE: setup/run docs
 FILE: i18n/locales/translations.csv | ROLE: nuxt-translation-manager source strings
 FILE: public/privacy-policy.html | ROLE: static privacy page
-FILE: execs/supabase-type.sh | ROLE: gen remote Supabase types → .generated/
+FILE: db/schema.sql | ROLE: local PostgreSQL schema (idempotent, applied on startup)
+FILE: scripts/create-user.mjs | ROLE: create/update email user in local DB
 FILE: execs/docker-builder.sh | ROLE: docker build with .env as build-args
-ENV_KEYS: SUPABASE_URL, SUPABASE_KEY, SUPABASE_SERVICE_KEY, npm_config_supabase_id, NUXT_BOT_TOKEN, NUXT_TELEGRAM_PASSWORD_GENERATOR, NUXT_BOT_BLOODBOWL_TOKEN, NUXT_BOT_BLOODBOWL_SPREADSHEET, NUXT_BOT_BLOODBOWL_LEAGUE, NUXT_BOT_SCHEDULE_TOKEN
-DOCKER_ARGS_EXTRA: NUXT_BOT_LOGER_TOKEN, NUXT_BOT_LUBA_TOKEN, NUXT_BOT_LUBA_SPREADSHEET, GOOGLE_CREDS_URL, SUPABASE_ACCESS_TOKEN, NITRO_PORT, PORT
+ENV_KEYS: DATABASE_URL, PG_PORT, PG_USER, PG_PASSWORD, PG_DATABASE, PG_DATA_DIR, DB_AUTO_MIGRATE, NUXT_SESSION_PASSWORD, NUXT_BOT_TOKEN, NUXT_PUBLIC_BOT_LOGIN, NUXT_BOT_BLOODBOWL_TOKEN, NUXT_BOT_BLOODBOWL_SPREADSHEET, NUXT_BOT_BLOODBOWL_LEAGUE, NUXT_BOT_SCHEDULE_TOKEN
+DOCKER_ARGS_EXTRA: NUXT_BOT_LOGER_TOKEN, NUXT_BOT_LUBA_TOKEN, NUXT_BOT_LUBA_SPREADSHEET, GOOGLE_CREDS_URL, NITRO_PORT, PORT
 
 ## SHARED TYPES
 FILE: shared/types/frontend.ts | ROLE: UI/domain camelCase types
-FILE: shared/types/supabase.ts | ROLE: MergeDeep override of generated DB types
+FILE: shared/types/database.ts | ROLE: Kysely Database + Tables helpers
+FILE: shared/types/auth.ts | ROLE: AuthUser / AuthUserMetadata session shape
+FILE: shared/types/auth.d.ts | ROLE: #auth-utils User augmentation
 FILE: shared/types/index.d.ts | ROLE: Nitro $Fetch typed-response override
 FILE: shared/types/visit.d.ts | ROLE: Visit type (unused by app)
 
@@ -72,11 +73,11 @@ TYPE: Visit { visiterId, start, end, checkType, checkSum }
 ## APP — ROOT / LAYOUTS / MIDDLEWARE / PLUGINS / UTILS
 FILE: app/app.vue | ROLE: root shell — loading + NuxtLayout + NuxtPage
 FILE: app/layouts/default.vue | ROLE: global bar (brand, i18n, TG login)
-FILE: app/layouts/login.vue | ROLE: empty v-app for auth callback
+FILE: app/layouts/login.vue | ROLE: empty v-app for auth screens
 FILE: app/layouts/in-da-club.vue | ROLE: club chrome — nav, user, cookie, theme
+FILE: app/middleware/auth.global.ts | ROLE: redirect unauthenticated users from settings/info-edit/admin
+FN: defineNuxtRouteMiddleware(to) | ....
 FILE: app/middleware/club-admin-reroute.global.ts | ROLE: /admin* requires global admin
-FN: defineNuxtRouteMiddleware(to, from) | ....
-FILE: app/middleware/set-session.global.ts | ROLE: consume telegram_*_token query → Supabase session
 FN: defineNuxtRouteMiddleware(to, from) | ....
 FILE: app/plugins/maska.ts | ROLE: registers v-maska
 FILE: app/utils/helpers.ts | ROLE: id-hash + JSON guard
@@ -86,15 +87,15 @@ FILE: app/utils/rules.ts | ROLE: Vuetify form rules
 FN: ruleIsNumber(value) | ....
 FN: ruleIsNotNegative(value) | ....
 FN: ruleIsTime(value) | ....
-FILE: app/utils/gamebox-picture-get.ts | ROLE: storage URL else Tesera photoUrl
+FILE: app/utils/gamebox-picture-get.ts | ROLE: local /images/gamebox-pics/:id else Tesera photoUrl
 FN: gameboxPictureGet(gamebox) | ....
 
 ## APP — COMPOSABLES
-FILE: app/composables/useClubPermissions.ts | ROLE: user↔current-club relation
+FILE: app/composables/useClubPermissions.ts | ROLE: user↔current-club relation (useUserSession)
 FN: useClubPermissions() → { clubPermissions, update }
 FILE: app/composables/useConstants.ts | ROLE: named constant bags (GameBox columns)
 FN: useConstants(key) → any
-FILE: app/composables/useCurrentUserAsGuest.ts | ROLE: Supabase user → GatheringGuest
+FILE: app/composables/useCurrentUserAsGuest.ts | ROLE: session user → GatheringGuest
 FN: useCurrentUserAsGuest() → GatheringGuest
 FILE: app/composables/useDebounce.ts | ROLE: debounce wrapper
 FN: useDebounce(func, timeout) → (...args) => void
@@ -107,7 +108,7 @@ FN: useUpdateClubData() → (clubname) => Club | null
 
 ## APP — PAGES
 FILE: app/pages/index.vue | ROLE: / landing; logged-in → default club gatherings
-FILE: app/pages/confirm.vue | ROLE: /confirm Supabase auth callback
+FILE: app/pages/confirm.vue | ROLE: /confirm redirects when session exists
 FILE: app/pages/admin/index.vue | ROLE: /admin global-admin hub
 FILE: app/pages/admin/gameboxes.vue | ROLE: /admin/gameboxes paginated gamebox CRUD
 FN: loadItems({ page, itemsPerPage, sortBy, search }) | ....
@@ -116,7 +117,6 @@ FILE: app/pages/admin/gameboxes-pictures.vue | ROLE: /admin/gameboxes-pictures b
 FN: getNewPictures() | ....
 FILE: app/pages/users/index.vue | ROLE: /users BGG/Tesera user collection debug
 FILE: app/pages/dev/ui-kit.vue | ROLE: /dev/ui-kit Vuetify playground
-FILE: app/pages/auth/telegram-callback-page.vue | ROLE: /auth/telegram-callback-page posts TG payload → navigate
 FILE: app/pages/clubs/[clubname].vue | ROLE: /clubs/:clubname parent load/SEO; → gatherings
 FILE: app/pages/clubs/[clubname]/admin-login.vue | ROLE: club login/logout
 FILE: app/pages/clubs/[clubname]/gatherings.vue | ROLE: guests→/table, admins→/table-admin
@@ -142,7 +142,7 @@ FN: saveToDatabase() | ....
 FILE: app/pages/clubs/[clubname]/collection/index.vue | ROLE: filterable club gamebox library
 FN: applyFilter() / fetchData() | ....
 FILE: app/pages/clubs/[clubname]/collection/add-games.vue | ROLE: 5-step add-games wizard
-FN: saveGamesList(value) / addTheseExisting(...) / searchForeignData(source, titles) / getGameBoxData(syncData) / sendGameboxesToSupabase(gameboxesData) | ....
+FN: saveGamesList(value) / addTheseExisting(...) / searchForeignData(source, titles) / getGameBoxData(syncData) / sendGameboxesToDb(gameboxesData) | ....
 FILE: app/pages/clubs/[clubname]/profile/index.vue | ROLE: profile — theme toggle, logout, login
 FILE: app/pages/clubs/[clubname]/profile/schedules/list.vue | ROLE: user’s availability schedules
 FILE: app/pages/clubs/[clubname]/profile/schedules/item/[[id]].vue | ROLE: create/edit weekly availability board
@@ -157,8 +157,8 @@ FILE: app/components/gamebox-item.vue | ROLE: club-collection card
 FILE: app/components/library-item.vue | ROLE: user-collection card w/ chips
 FILE: app/components/user-avatar.vue | ROLE: avatar from GatheringGuest
 FILE: app/components/date-text-picker.vue | ROLE: text-field date picker v-model
-FILE: app/components/common/login.vue | ROLE: email/password login card
-FN: signInWithEmail() / signUpNewUser() / authByTelegram(user) | ....
+FILE: app/components/common/login.vue | ROLE: email/password login card (POST /api/auth/login)
+FN: signInWithEmail() | ....
 FILE: app/components/common/telegramLoginButton.vue | ROLE: injects TG Login Widget script
 FILE: app/components/common/week-indicator.vue | ROLE: week strip highlighting target day
 FILE: app/components/pages/cookie/asker.client.vue | ROLE: cookie-consent banner (client-only)
@@ -175,40 +175,49 @@ FILE: app/components/pages/add-games/ending.vue | ROLE: step5 done → collectio
 FILE: app/components/pages/add-games/gamebox-columns.ts | ROLE: GameBox field names for headers
 FILE: app/components/pages/add-games/data.js | ROLE: sample multiline game titles
 
-## SERVER — TRANSFORMERS / UTILS / PLUGINS / TASKS / ROUTES
-FILE: server/transformers.ts | ROLE: snake_case Supabase ↔ camelCase frontend
-FN: clubFromSupabase(data, clubSettingsData) → Club | ....
-FN: clubCollectionFromSupabase(data) → ClubCollection | ....
-FN: clubInfoFromSupabase(data) → ClubInfo | ....
-FN: gameBoxFromSupabase(data) → GameBoxWithClub | ....
-FN: gameBoxToSupabase(gameBox) → Tables<'gameboxes'> | ....
-FN: gatheringFromSupabase(data) → Gathering | ....
-FN: gatheringWithGuestsFromSupabase(data) → GatheringWithGuests | ....
-FN: tablesFromSupabase(data) → Table | ....
-FN: scheduleFromSupabase(data) → Schedule | ....
+## SERVER — TRANSFORMERS / UTILS / PLUGINS / ROUTES
+FILE: server/transformers.ts | ROLE: snake_case DB ↔ camelCase frontend
+FN: clubFromDb(data, clubSettingsData) → Club | ....
+FN: clubCollectionFromDb(data) → ClubCollection | ....
+FN: clubInfoFromDb(data) → ClubInfo | ....
+FN: gameBoxFromDb(data) → GameBoxWithClub | ....
+FN: gameBoxToDb(gameBox) → Tables<'gameboxes'> | ....
+FN: gatheringFromDb(data) → Gathering | ....
+FN: gatheringWithGuestsFromDb(data) → GatheringWithGuests | ....
+FN: tablesFromDb(data) → Table | ....
+FN: scheduleFromDb(data) → Schedule | ....
+FILE: server/utils/db/index.ts | ROLE: pg Pool + Kysely; embedded PG bootstrap + schema apply
+FN: getDb() → Promise<Kysely<Database>>
+FILE: server/utils/auth.ts | ROLE: session helpers, scrypt hashing, Telegram user upsert
+FN: hashPasswordScrypt / verifyPasswordScrypt / toAuthUser / saveSession / getSessionUser / requireSessionUser / upsertTelegramUser | ....
 FILE: server/utils/check-telegram-auth.ts | ROLE: HMAC-verify TG Login Widget payload
 FN: default(tgData: TelegramLoginPayload) → boolean | ....
-FILE: server/utils/telegram-password-generator.ts | ROLE: deterministic HMAC password from TG id
-FN: default(tgData: TelegramLoginPayload) → string | ....
 FILE: server/utils/telegram-bots.ts | ROLE: shared botPublic + botLogger instances
 FILE: server/utils/send-telegram-message.ts | ROLE: send via botPublic MarkdownV2
 FN: sendTelegramMessage(message) | ....
-FILE: server/utils/telegram-notify.ts | ROLE: notify wrapper (queue store commented)
+FILE: server/utils/telegram-notify.ts | ROLE: notify wrapper
 FN: telegramNotify(event, message) | ....
-FILE: server/utils/store-message.ts | ROLE: enqueue to pgmq telegram-messages
-FN: storeMessage(event, message) | ....
 FILE: server/utils/profile-club-rights.ts | ROLE: session user’s club_id list
 FN: profileClubRights(event) | ....
+FILE: server/plugins/database.ts | ROLE: bootstraps DB on server start
 FILE: server/plugins/bgg-timeout.ts | ROLE: serialize /api/bgg/* 2.5s gap; 429 → 5min cooldown
 FILE: server/plugins/telegram-bots-starter.ts | ROLE: bot launcher — club-schedule when token set
-FILE: server/tasks/telegram/send-messages.ts | ROLE: Nitro task drain pgmq → send TG
-TASK: telegram:send-messages | ROLE: rpc read queue, send, archive
-FILE: server/routes/auth/telegram-callback.ts | ROLE: TG signup/signin then sendRedirect w/ tokens
-ENDPOINT: GET /auth/telegram-callback | ROLE: verify TG → session redirect
+FILE: server/routes/auth/telegram-callback.ts | ROLE: verify TG → upsert user/profile → session cookie → redirect
+ENDPOINT: GET /auth/telegram-callback?next= | ROLE: TG login
+FILE: server/routes/images/gamebox-pics/[id].get.ts | ROLE: serve local gamebox picture
+ENDPOINT: GET /images/gamebox-pics/:id | ROLE: image bytes + cache headers
+FILE: server/routes/images/club-avatars/[name].get.ts | ROLE: serve local club avatar
+ENDPOINT: GET /images/club-avatars/:name | ROLE: image bytes + cache headers
 
-## SERVER — API CATCH-ALL / BGG / TESERA / COMMON
+## SERVER — API CATCH-ALL / AUTH / BGG / TESERA / COMMON
 FILE: server/api/[...].ts | ROLE: unmatched /api/* stub
 ENDPOINT: ANY /api/** | ROLE: returns "Hello Nitro"
+FILE: server/api/health.get.ts | ROLE: DB connectivity check
+ENDPOINT: GET /api/health | ROLE: {ok, clubs}
+FILE: server/api/auth/login.post.ts | ROLE: email/password login → session cookie
+ENDPOINT: POST /api/auth/login | ROLE: {email, password} → {ok, user}
+FILE: server/api/auth/logout.post.ts | ROLE: clear session
+ENDPOINT: POST /api/auth/logout | ROLE: {ok}
 FILE: server/api/bgg/common.ts | ROLE: BGG xmlapi2 base URL
 FILE: server/api/bgg/get-game.ts | ROLE: exact BGG search
 ENDPOINT: GET /api/bgg/get-game?query= | ROLE: BGG /search exact=1
@@ -226,67 +235,57 @@ FILE: server/api/tesera/get-user-collection.ts | ROLE: Tesera user games
 ENDPOINT: GET /api/tesera/get-user-collection?username= | ROLE: user collection
 FILE: server/api/tesera/search.ts | ROLE: Tesera title search
 ENDPOINT: GET /api/tesera/search?title= | ROLE: → {items} GameBoxSearchResult
-FILE: server/api/common/telegram-callback.ts | ROLE: TG widget → Supabase signup/signin JSON
-ENDPOINT: GET /api/common/telegram-callback | ROLE: verify → {url} w/ tokens
-FILE: server/api/common/try-login.ts | ROLE: TG-verified signIn only
-ENDPOINT: GET /api/common/try-login | ROLE: signInWithPassword → {url}
-FILE: server/api/common/try-register.ts | ROLE: TG-verified signUp only
-ENDPOINT: GET /api/common/try-register | ROLE: auth.signUp → {url}
-FILE: server/api/common/get-creds.ts | ROLE: synthetic TG login/password
-ENDPOINT: GET /api/common/get-creds | ROLE: {login, password}
-FILE: server/api/common/add-pictures.post.ts | ROLE: BGG thumbs → storage gamebox-pics
+FILE: server/api/common/add-pictures.post.ts | ROLE: BGG thumbs → Nitro storage gamebox-pics
 ENDPOINT: POST /api/common/add-pictures | ROLE: body.gameBoxIds → upload
-FILE: server/api/common/gamebox-check-exists.ts | ROLE: proxy existence check (stale path)
-ENDPOINT: GET /api/common/gamebox-check-exists?alias= | ROLE: proxies check-game-exists
 
-## SERVER — API SUPABASE
-FILE: server/api/supabase/club-data.get.ts | ROLE: club by url_name + settings
-ENDPOINT: GET /api/supabase/club-data?clubname= | ROLE: → Club
-FILE: server/api/supabase/club-info.get.ts | ROLE: club HTML info
-ENDPOINT: GET /api/supabase/club-info?clubid= | ROLE: clubs_info row
-FILE: server/api/supabase/club-info.post.ts | ROLE: upsert club HTML
-ENDPOINT: POST /api/supabase/club-info | ROLE: {club_id, text_html}
-FILE: server/api/supabase/club-settings.post.ts | ROLE: upsert club settings
-ENDPOINT: POST /api/supabase/club-settings | ROLE: upsert clubs_settings
-FILE: server/api/supabase/club-collection.get.ts | ROLE: club gameboxes search
-ENDPOINT: GET /api/supabase/club-collection?clubid=&search=&limit= | ROLE: → GameBox[]
-FILE: server/api/supabase/club-tables.get.ts | ROLE: club tables
-ENDPOINT: GET /api/supabase/club-tables?clubid= | ROLE: → Table[]
-FILE: server/api/supabase/club-tables.post.ts | ROLE: upsert tables
-ENDPOINT: POST /api/supabase/club-tables | ROLE: upsert on id
-FILE: server/api/supabase/add-games-to-club.post.ts | ROLE: add boxes to club collection
-ENDPOINT: POST /api/supabase/add-games-to-club?clubid= | ROLE: body.gameBoxIds
-FILE: server/api/supabase/check-games-in-club.post.ts | ROLE: which ids already in club
-ENDPOINT: POST /api/supabase/check-games-in-club?clubid= | ROLE: body.ids → present ids
-FILE: server/api/supabase/check-games-exists.post.ts | ROLE: find gameboxes by title overlap
-ENDPOINT: POST /api/supabase/check-games-exists | ROLE: body.titles[] → GameBox[]
-FILE: server/api/supabase/gameboxes.get.ts | ROLE: paginated global catalog
-ENDPOINT: GET /api/supabase/gameboxes?... | ROLE: {items: GameBoxWithClub[]}
-FILE: server/api/supabase/gamebox-add.post.ts | ROLE: upsert new gameboxes
-ENDPOINT: POST /api/supabase/gamebox-add | ROLE: body GameBox[] ignoreDuplicates alias_tesera
-FILE: server/api/supabase/gamebox-edit.post.ts | ROLE: update one gamebox
-ENDPOINT: POST /api/supabase/gamebox-edit | ROLE: body.gamebox by id
-FILE: server/api/supabase/my-global-permissions.ts | ROLE: current user club rights
-ENDPOINT: GET /api/supabase/my-global-permissions | ROLE: profiles_club_rights for session
-FILE: server/api/supabase/my-clubs-permissions.ts | ROLE: rights for user+club
-ENDPOINT: GET /api/supabase/my-clubs-permissions?userid=&clubid= | ROLE: filtered rights
-FILE: server/api/supabase/gatherings.get.ts | ROLE: upcoming gatherings w/ guests
-ENDPOINT: GET /api/supabase/gatherings?clubid=&date-from= | ROLE: merged by id
+## SERVER — API DB
+FILE: server/api/db/club-data.get.ts | ROLE: club by url_name + settings
+ENDPOINT: GET /api/db/club-data?clubname= | ROLE: → Club
+FILE: server/api/db/club-info.get.ts | ROLE: club HTML info
+ENDPOINT: GET /api/db/club-info?clubid= | ROLE: clubs_info row
+FILE: server/api/db/club-info.post.ts | ROLE: upsert club HTML
+ENDPOINT: POST /api/db/club-info | ROLE: {club_id, text_html}
+FILE: server/api/db/club-settings.post.ts | ROLE: upsert club settings
+ENDPOINT: POST /api/db/club-settings | ROLE: upsert clubs_settings
+FILE: server/api/db/club-collection.get.ts | ROLE: club gameboxes search
+ENDPOINT: GET /api/db/club-collection?clubid=&search=&limit= | ROLE: → GameBox[]
+FILE: server/api/db/club-tables.get.ts | ROLE: club tables
+ENDPOINT: GET /api/db/club-tables?clubid= | ROLE: → Table[]
+FILE: server/api/db/club-tables.post.ts | ROLE: upsert tables
+ENDPOINT: POST /api/db/club-tables | ROLE: upsert on id
+FILE: server/api/db/add-games-to-club.post.ts | ROLE: add boxes to club collection
+ENDPOINT: POST /api/db/add-games-to-club?clubid= | ROLE: body.gameBoxIds
+FILE: server/api/db/check-games-in-club.post.ts | ROLE: which ids already in club
+ENDPOINT: POST /api/db/check-games-in-club?clubid= | ROLE: body.ids → present ids
+FILE: server/api/db/check-games-exists.post.ts | ROLE: find gameboxes by title overlap
+ENDPOINT: POST /api/db/check-games-exists | ROLE: body.titles[] → GameBox[]
+FILE: server/api/db/gameboxes.get.ts | ROLE: paginated global catalog
+ENDPOINT: GET /api/db/gameboxes?... | ROLE: {items: GameBoxWithClub[]}
+FILE: server/api/db/gamebox-add.post.ts | ROLE: insert new gameboxes
+ENDPOINT: POST /api/db/gamebox-add | ROLE: body GameBox[] ignore duplicate alias_tesera
+FILE: server/api/db/gamebox-edit.post.ts | ROLE: update one gamebox
+ENDPOINT: POST /api/db/gamebox-edit | ROLE: body.gamebox by id
+FILE: server/api/db/my-global-permissions.ts | ROLE: current user club rights
+ENDPOINT: GET /api/db/my-global-permissions | ROLE: profiles_club_rights for session
+FILE: server/api/db/my-clubs-permissions.ts | ROLE: rights for current-user+club
+ENDPOINT: GET /api/db/my-clubs-permissions?clubid= | ROLE: filtered rights
+FILE: server/api/db/gatherings.get.ts | ROLE: upcoming gatherings w/ guests
+ENDPOINT: GET /api/db/gatherings?clubid=&date-from= | ROLE: merged by id
 FN: clampGatherings(gatheringsArray) | ....
-FILE: server/api/supabase/gathering-find.get.ts | ROLE: one gathering
-ENDPOINT: GET /api/supabase/gathering-find?clubid=&gatheringid= | ROLE: → Gathering
-FILE: server/api/supabase/gathering.post.ts | ROLE: create/update gathering + host guest
-ENDPOINT: POST /api/supabase/gathering | ROLE: upsert gatherings + host guest
-FILE: server/api/supabase/gathering-remove.post.ts | ROLE: delete gathering + notify
-ENDPOINT: POST /api/supabase/gathering-remove | ROLE: delete + TG cancel msgs
-FILE: server/api/supabase/gatherings-set-guest.ts | ROLE: upsert guest count + notify
-ENDPOINT: POST /api/supabase/gatherings-set-guest | ROLE: {gathering_id, guest_id, number}
-FILE: server/api/supabase/schedule-list.ts | ROLE: user’s schedules
-ENDPOINT: GET /api/supabase/schedule-list | ROLE: → Schedule[]
-FILE: server/api/supabase/schedule-find.ts | ROLE: one schedule + history
-ENDPOINT: GET /api/supabase/schedule-find?scheduleId= | ROLE: → Schedule
-FILE: server/api/supabase/schedule.post.ts | ROLE: create/rename schedule + history
-ENDPOINT: POST /api/supabase/schedule | ROLE: insert/update + history segments → id
+FILE: server/api/db/gathering-find.get.ts | ROLE: one gathering
+ENDPOINT: GET /api/db/gathering-find?clubid=&gatheringid= | ROLE: → Gathering
+FILE: server/api/db/gathering.post.ts | ROLE: create/update gathering + host guest
+ENDPOINT: POST /api/db/gathering | ROLE: insert/update gatherings + host guest
+FILE: server/api/db/gathering-remove.post.ts | ROLE: delete gathering + notify
+ENDPOINT: POST /api/db/gathering-remove | ROLE: delete + TG cancel msgs
+FILE: server/api/db/gatherings-set-guest.ts | ROLE: upsert guest count + notify
+ENDPOINT: POST /api/db/gatherings-set-guest | ROLE: {gathering_id, guest_id, number}
+FILE: server/api/db/schedule-list.ts | ROLE: user’s schedules
+ENDPOINT: GET /api/db/schedule-list | ROLE: → Schedule[]
+FILE: server/api/db/schedule-find.ts | ROLE: one schedule + history
+ENDPOINT: GET /api/db/schedule-find?scheduleId= | ROLE: → Schedule
+FILE: server/api/db/schedule.post.ts | ROLE: create/rename schedule + history
+ENDPOINT: POST /api/db/schedule | ROLE: insert/update + history segments → id
 
 ## TELEGRAM BOTS
 NOTE: telegram-bots-starter starts club-schedule when NUXT_BOT_SCHEDULE_TOKEN is set; other bots remain commented out
@@ -296,10 +295,9 @@ TOKENS: NUXT_BOT_SCHEDULE_TOKEN, NUXT_BOT_BLOODBOWL_TOKEN, NUXT_BOT_LUBA_TOKEN, 
 FILE: server/telegram-bots/club-schedule/bot-object.ts | ROLE: TelegramBot instance
 FILE: server/telegram-bots/club-schedule/club-schedule.ts | ROLE: polling + /start + /schedule
 CMDS: /start {club_id}, /schedule
-FILE: server/telegram-bots/club-schedule/supabase.ts | ROLE: service-role Supabase client
-FILE: server/telegram-bots/club-schedule/bindings.ts | ROLE: chat→club binding CRUD
+FILE: server/telegram-bots/club-schedule/bindings.ts | ROLE: chat→club binding CRUD (getDb)
 FN: getClubBinding(chatId) / setClubBinding(chatId, clubId) / isClubId(value) | ....
-FILE: server/telegram-bots/club-schedule/gatherings.ts | ROLE: fetch + format upcoming gatherings
+FILE: server/telegram-bots/club-schedule/gatherings.ts | ROLE: fetch + format upcoming gatherings (getDb)
 FN: fetchUpcomingGatherings(clubId) / formatGatheringsMessage(...) / findProfileIdByTelegramChatId(...) | ....
 FILE: server/telegram-bots/club-schedule/types.ts | ROLE: BOT_NAME, ClubBinding
 TABLE: telegram_bot_club_bindings | ROLE: (chat_id, bot_name) → club_id
@@ -343,9 +341,8 @@ FILE: server/telegram-bots/flood-reader/flood-reader.ts | ROLE: starts polling; 
 FN: quickStart() | ....
 
 ## DB
-FILE: supabase/migrations/20260325073214_init.sql | ROLE: core schema + RLS
-FILE: supabase/migrations/20260328234215_profile_sync.sql | ROLE: public.profile + auth.users sync triggers
-FILE: supabase/migrations/20261102150000_telegram_bot_club_bindings.sql | ROLE: telegram bot chat→club bindings
+FILE: db/schema.sql | ROLE: full local schema + views (idempotent)
+TABLE: users | ROLE: auth identity (email, password_hash, raw_user_meta_data)
 TABLE: gameboxes | ROLE: board-game catalog (Tesera/BGG ids, ratings, players, playtime)
 TABLE: clubs | ROLE: club identity (title, url_name)
 TABLE: clubs_collections | ROLE: club ↔ gamebox membership
@@ -358,16 +355,15 @@ TABLE: profiles_club_rights | ROLE: user–club role (relation_type)
 TABLE: tables | ROLE: physical tables at a club
 TABLE: telegram_chats | ROLE: user↔bot chat mapping
 TABLE: telegram_chats_logs | ROLE: bot/admin chat log mapping
-TABLE: telegram_bot_club_bindings | ROLE: side-bot chat→club context (service role)
+TABLE: telegram_bot_club_bindings | ROLE: side-bot chat→club context
 TABLE: user_schedules | ROLE: named availability calendars
 TABLE: user_schedules_history | ROLE: time-segment availability snapshots
-TABLE: profile | ROLE: auth-synced profile (email, full_name, avatar_url, terms_accepted_at)
 VIEW: gameboxes_with_club_id | ROLE: gameboxes + owning club ids array
-VIEW: users_raw_data | ROLE: auth.users id + metadata
+VIEW: users_raw_data | ROLE: users id + metadata
 VIEW: gatherings_with_guests | ROLE: upcoming gatherings joined guests/profiles/gamebox/owner
 
 ## DOMAIN FLOW
-FLOW: / → login (TG/email) → set-session tokens → default club (terra)
+FLOW: / → Telegram widget or email login → session cookie → default club (terra)
 FLOW: /clubs/:name → club-data → layout in-da-club
 FLOW: gatherings → gatherings.get → join/leave via gatherings-set-guest → TG notify
 FLOW: gathering create/edit → gathering.post; remove → gathering-remove + TG cancel

@@ -172,7 +172,7 @@
 
 <script setup lang="ts">
 
-const user = useSupabaseUser()
+const { user } = useUserSession()
 const defaultPage = useDefaultPage();
 
 watch(user, () => {

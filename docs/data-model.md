@@ -2,12 +2,13 @@
 
 Sources of truth:
 
-1. **Schema**: `supabase/migrations/*.sql`
-2. **Generated DB types**: `.generated/supabase-database.ts` (`npm run type`) + overrides in `shared/types/supabase.ts`
+1. **Schema**: `db/schema.sql` (applied automatically on startup)
+2. **DB types**: `shared/types/database.ts` (Kysely table/view interfaces)
 3. **UI/domain types**: `shared/types/frontend.ts`
-4. **Mapping**: `server/transformers.ts`
+4. **Session user**: `shared/types/auth.ts`
+5. **Mapping**: `server/transformers.ts`
 
-Do not invent columns. Field lists below summarize what the app types/migrations expose.
+Do not invent columns. Field lists below summarize what the schema/types expose.
 
 ## Entity relationship (app domain)
 
@@ -22,37 +23,42 @@ erDiagram
   gatherings ||--o{ gatherings_guests : has
   gatherings }o--|| gameboxes : plays
   gatherings }o--o| tables : uses
+  users ||--o| profiles : has
+  users ||--o{ gatherings : owns
   profiles ||--o{ profiles_club_rights : has
   clubs ||--o{ profiles_club_rights : grants
-  profiles ||--o{ user_schedules : has
+  users ||--o{ user_schedules : owns
   user_schedules ||--o{ user_schedules_history : versions
 ```
 
-## Tables (from migrations)
+## Tables (from `db/schema.sql`)
 
 | Table | Role |
 |-------|------|
+| `users` | Auth identity: email, `password_hash`, `raw_user_meta_data` (Telegram id/username/avatar) |
 | `gameboxes` | Global catalog (Tesera/BGG ids, titles, ratings, players, playtime) |
 | `clubs` | Club identity (`title`, `url_name`) |
 | `clubs_collections` | Club ↔ gamebox membership |
 | `clubs_info` | Public/about HTML |
 | `clubs_settings` | Themes, avatar, guest permissions, collection filter flags, reservation contacts |
 | `gatherings` | Scheduled play (owner, club, table, gamebox, guest cap, comments, start) |
-| `gatherings_guests` | RSVP rows (guest profile + count) |
-| `profiles` | App profile (telegram fields, chat_id, etc.) |
-| `profiles_club_rights` | `profile_id`, `club_id`, `relation_type` (e.g. `gamemaster` appears in RLS) |
+| `gatherings_guests` | RSVP rows (user + count) |
+| `profiles` | App profile (telegram fields, `chat_id`, display name/avatar) |
+| `profiles_club_rights` | `profile_id`, `club_id`, `relation_type` (e.g. `gamemaster`) |
 | `tables` | Physical tables at a club |
 | `telegram_chats` / `telegram_chats_logs` | Bot chat mappings |
+| `telegram_bot_club_bindings` | Side-bot chat → club binding |
 | `user_schedules` / `user_schedules_history` | Named calendars + boolean segment snapshots |
-| `profile` | Auth-synced profile (`email`, `full_name`, `avatar_url`, `terms_accepted_at`) from later migration |
 
-## Views / matviews
+## Views
 
 | View | Role |
 |------|------|
+| `users_raw_data` | `users.id` + `raw_user_meta_data` |
 | `gameboxes_with_club_id` | Gameboxes + array of club ids |
 | `gatherings_with_guests` | Upcoming gatherings joined with guests/profiles/gamebox/owner |
-| `users_raw_data` | `auth.users` id + metadata |
+
+Views are regular (non-materialized) views; there is no refresh step.
 
 ## Frontend types (camelCase)
 
@@ -67,9 +73,13 @@ Defined in `shared/types/frontend.ts`. Important shapes:
 
 ## Auth identity bridge
 
-Telegram Login → HMAC verify (`NUXT_BOT_TOKEN`) → synthetic email `{telegramId}@tgauth-happens.com` + HMAC password (`NUXT_TELEGRAM_PASSWORD_GENERATOR`) → Supabase Auth user. Session tokens may arrive as `telegram_*_token` query params and are consumed by `app/middleware/set-session.global.ts`.
+Telegram Login → HMAC verify (`NUXT_BOT_TOKEN`) → upsert `users` row with synthetic email `{telegramId}@tgauth-happens.com` and metadata → upsert `profiles` → `nuxt-auth-utils` sealed session cookie (`cartonium-session`). Email/password users are created with `npm run db:create-user`.
 
 ## Storage
 
-- Bucket usage observed in code: `gamebox-pics` (thumbnails via `server/api/common/add-pictures.post.ts`).
-- Picture URL helper: `app/utils/gamebox-picture-get.ts` (storage public URL else Tesera `photoUrl`).
+| Bucket / route | Files |
+|----------------|-------|
+| `gamebox-pics` | `.data/gamebox-pics/<gameboxId>` served at `/images/gamebox-pics/:id` |
+| `club-avatars` | `.data/club-avatars/<clubName>` served at `/images/club-avatars/:name` |
+
+Picture URL helper: `app/utils/gamebox-picture-get.ts` (local file if present, else Tesera `photoUrl`).

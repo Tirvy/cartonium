@@ -23,10 +23,8 @@ logs
 .env.*
 !.env.dist
 
-# Supabase
+# Supabase (legacy migrations only)
 supabase/.temp
-!server/api/supabase
-.generated/supabase-database.ts
 
 # generated translations
 i18n/locales/*.json

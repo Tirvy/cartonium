@@ -6,12 +6,34 @@ Copy `.env.dist` → `.env` and fill values. Never commit `.env` or `creds.json`
 
 | Variable | Purpose |
 |----------|---------|
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_KEY` | Supabase anon/public key used by Nuxt module |
-| `SUPABASE_SERVICE_KEY` | Service-role key (Nitro tasks, club-schedule bot DB access) |
-| `npm_config_supabase_id` | Project ref for `execs/supabase-type.sh` / type gen |
+| `NUXT_SESSION_PASSWORD` | Seals `nuxt-auth-utils` session cookies (32+ chars). `npm run dev` has a dev fallback. |
 | `NUXT_BOT_TOKEN` | Telegram bot token for Login Widget HMAC + `botPublic` |
-| `NUXT_TELEGRAM_PASSWORD_GENERATOR` | Secret for deterministic TG→Supabase passwords |
+| `NUXT_PUBLIC_BOT_LOGIN` | Telegram bot username used by the login widget |
+
+## Local PostgreSQL
+
+Defaults are used when these are unset.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `DATABASE_URL` | — | External PostgreSQL connection string. When unset/unreachable, embedded Postgres is started. |
+| `DATABASE_SSL` | `false` | Set `true` to force SSL for an external database. |
+| `PG_PORT` | `5433` | Embedded Postgres listen port |
+| `PG_USER` / `PG_PASSWORD` | `postgres` / `postgres` | Embedded Postgres credentials |
+| `PG_DATABASE` | `cartonium` | Database name |
+| `PG_DATA_DIR` | `.data/pg` | Embedded data directory (relative to project root) |
+| `DB_AUTO_MIGRATE` | `true` | Apply `db/schema.sql` on startup |
+
+The embedded cluster is initialized as UTF-8. Delete `.data/pg` to reset it.
+
+## Storage
+
+| Path | Purpose |
+|------|---------|
+| `.data/gamebox-pics/` | BGG thumbnails uploaded by the admin catalog page |
+| `.data/club-avatars/` | Club avatar images served by `/images/club-avatars/:name` |
+
+Both are gitignored and served by Nitro routes under `/images/`.
 
 ## Optional / bots / Docker
 
@@ -26,16 +48,14 @@ Copy `.env.dist` → `.env` and fill values. Never commit `.env` or `creds.json`
 | `NUXT_BOT_FLOODREADER_TOKEN` | Flood-reader bot (if enabled) |
 | `NUXT_BOT_SCHEDULE_TOKEN` | Club-schedule bot (`/start`, `/schedule`) |
 | `GOOGLE_CREDS_URL` | Docker build fetches Google creds |
-| `SUPABASE_ACCESS_TOKEN` | Docker typegen / supabase CLI |
 | `NITRO_PORT` / `PORT` | Container listen port |
-| `runtimeConfig.public.botLogin` | Set via Nuxt env naming if used for widget bot username |
 
 ## Validation
 
-No runtime schema validator (e.g. zod) is wired today. Missing TG secrets break login; missing Supabase vars break the app at startup/request time. Add validation only if explicitly requested.
+No runtime schema validator (e.g. zod) is wired today. Missing TG secrets break login; a missing `NUXT_SESSION_PASSWORD` breaks sessions in production. Add validation only if explicitly requested.
 
 ## Local notes
 
 - Dev server: `host: 0.0.0.0`, **port 80** (Telegram login).
-- `$development` sets supabase cookies `secure: false`.
-- Typegen: `npx supabase login` then `npm run type` or `sh execs/supabase-type.sh`.
+- `$development` disables the session cookie `Secure` flag and provides a dev session password, so `http://localhost` and LAN dev work.
+- Production over plain HTTP needs `NUXT_SESSION_COOKIE_SECURE=false`; prefer HTTPS.

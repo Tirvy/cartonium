@@ -8,15 +8,17 @@ Where things live and where to put new work. Path inventory: `CODE_MAP.md`.
 |------|---------|
 | `app/` | Nuxt app (pages, components, composables, layouts, middleware, plugins, utils) |
 | `server/` | Nitro API, utils, plugins, tasks, telegram bots, transformers |
-| `shared/types/` | Shared TS types (frontend domain + supabase overrides) |
-| `supabase/migrations/` | Schema source of truth |
+| `shared/types/` | Shared TS types (frontend domain, Kysely DB types, auth user) |
+| `db/schema.sql` | Schema source of truth (applied on startup) |
+| `scripts/` | `create-user.mjs` local user helper |
 | `i18n/locales/` | `translations.csv` (source); `*.json` generated/gitignored |
 | `public/` | Static assets (e.g. `privacy-policy.html`, favicons) |
-| `execs/` | Shell helpers (types gen, docker build) |
+| `execs/` | Shell helpers (docker build) |
 | `docs/` | Architecture and feature docs for humans/agents |
+| `.data/` | Local Postgres cluster + uploaded pictures (gitignored) |
 | `AGENTS.md` | Agent entrypoint instructions |
 | `CODE_MAP.md` | Compact path→role map |
-| `nuxt.config.ts` | Modules, i18n, supabase redirects, port 80 |
+| `nuxt.config.ts` | Modules, i18n, session, Nitro storage, port 80 |
 | `vuetify.config.ts` | Themes / component defaults |
 | `.env.dist` | Env template (copy to `.env`) |
 
@@ -44,11 +46,13 @@ Where things live and where to put new work. Path inventory: `CODE_MAP.md`.
 
 | Put here | Examples |
 |----------|----------|
-| Club/domain CRUD | `server/api/supabase/*.ts` |
+| Club/domain CRUD | `server/api/db/*.ts` |
+| Session / login | `server/api/auth/`, `server/routes/auth/` |
 | External game DBs | `server/api/bgg/`, `server/api/tesera/` |
-| Auth helpers / pictures | `server/api/common/` |
+| Picture upload | `server/api/common/`, `server/routes/images/` |
+| DB pool + bootstrap | `server/utils/db/index.ts` |
 | Row mappers | `server/transformers.ts` |
-| TG verify/notify | `server/utils/` |
+| Session helpers / TG notify | `server/utils/` |
 | Scheduled drain | `server/tasks/` |
 | Side bots | `server/telegram-bots/<bot>/` |
 
@@ -59,11 +63,12 @@ Prefer `.get.ts` / `.post.ts` suffixes for new handlers.
 | File | Use |
 |------|-----|
 | `frontend.ts` | UI/domain interfaces (`GameBox`, `Club`, `Gathering`, …) |
-| `supabase.ts` | `Database` MergeDeep + `Tables` helpers over generated types |
+| `database.ts` | `Database` Kysely interface + `Tables` helpers |
+| `auth.ts` / `auth.d.ts` | Session user shape + `#auth-utils` augmentation |
 | `index.d.ts` | Nitro `$Fetch` typing hook |
 | `visit.d.ts` | Legacy `Visit` (unused by app) |
 
-Generated DB file: `.generated/supabase-database.ts` (gitignored) via `npm run type`.
+Keep `database.ts` in sync with `db/schema.sql`.
 
 ## Where NOT to put things
 
@@ -71,3 +76,4 @@ Generated DB file: `.generated/supabase-database.ts` (gitignored) via `npm run t
 - Do not put SQL in the client; use Nitro APIs.
 - Do not edit generated `i18n/locales/*.json`; edit `translations.csv`.
 - Do not start new top-level folders for features that belong under `app/pages/clubs/...`.
+- Do not import `pg`/`kysely` into `app/`.

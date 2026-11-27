@@ -1,7 +1,6 @@
-import { serverSupabaseUser, serverSupabaseClient } from '#supabase/server';
 import { apiURL } from '../bgg/common';
-import { XMLParser } from "fast-xml-parser";
-import { Buffer } from 'node:buffer';
+import { XMLParser } from 'fast-xml-parser';
+import { getDb } from '#server/utils/db';
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -9,74 +8,57 @@ const parser = new XMLParser({
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
-  const client = await serverSupabaseClient<Database>(event)
+  const gameBoxIds: number[] = (body.gameBoxIds || [])
+    .map(Number)
+    .filter((id: number) => Number.isFinite(id) && id > 0);
 
-  const gameBoxIds = body.gameBoxIds;
+  if (!gameBoxIds.length) {
+    return [];
+  }
 
+  const db = await getDb();
+  const data = await db
+    .selectFrom('gameboxes_with_club_id')
+    .selectAll()
+    .where('id', 'in', gameBoxIds)
+    .execute();
 
-  const { data, error } = await client.from('gameboxes_with_club_id').select('*').in('id', gameBoxIds);
+  if (!data.length) {
+    return [];
+  }
 
-  const res = await $fetch(`${apiURL}/thing`, { query: { id: data?.map(item => item.id_bgg).join(',') } });
-  const ret = parser.parse(res as string);
+  const res = await $fetch(`${apiURL}/thing`, {
+    query: { id: data.map((item) => item.id_bgg).join(',') },
+  });
+  const parsed = parser.parse(res as string);
 
   function getThumbnails() {
-    const target = ret.items?.item;
-
+    const target = parsed.items?.item;
     if (Array.isArray(target)) {
-      return target.map((item: any) => {
-        return item?.thumbnail;
-      })
+      return target.map((item: any) => item?.thumbnail);
     }
     return [target?.thumbnail];
   }
 
   const thumbnailsURLs = getThumbnails();
 
-  if (thumbnailsURLs.length !== gameBoxIds.length) {
-    return new Error('Not all thumbnails were downloaded' + thumbnailsURLs.length + ' / ' + gameBoxIds.length);
+  if (thumbnailsURLs.length !== data.length) {
+    return new Error(
+      `Not all thumbnails were downloaded ${thumbnailsURLs.length} / ${data.length}`,
+    );
   }
 
-  function getMime(url: string): string {
-
-    const imgExt = url.split('.').pop() as string;
-    let mimeType = 'image/png';
-    if (imgExt.toLowerCase() !== 'png') {
-      mimeType = 'image/jpeg';
-    }
-    return mimeType;
-  }
-
-  const requests = [];
+  const storage = useStorage('gamebox-pics');
+  const responses = [];
 
   for (let i = 0; i < thumbnailsURLs.length; i++) {
-    requests.push(await fetchUrlAndSend(thumbnailsURLs[i], gameBoxIds[i]));
+    if (!thumbnailsURLs[i]) {
+      continue;
+    }
+    const picture = await fetch(thumbnailsURLs[i]).then((response) => response.arrayBuffer());
+    await storage.setItemRaw(String(data[i].id), Buffer.from(picture));
+    responses.push({ id: data[i].id, ok: true });
   }
 
-  const responses = await Promise.all(requests);
-
-  async function fetchUrlAndSend(url: string, id: number) {
-    const picture = await fetch(url)
-      .then(x => x.arrayBuffer())
-
-    const res = await client.storage.from('gamebox-pics').upload(id + '', picture, {
-      contentType: getMime(url),
-    });
-    return res;
-  }
-
-
-  return responses
-  // const blobik = response._data as Blob;
-  // console.log(2);
-  // console.log(thumbnailsURLs[0]);
-  // console.log(blobik);
-  // console.log(2);
-
-  // const arrayBuffer = await blobik.arrayBuffer();
-
-  // console.log(2);
-  // const buffer = Buffer.from(arrayBuffer)
-  // console.log(3);
-
-  // return new File([buffer], 'pic', { type: getMime(thumbnailsURLs[0]) });
-})
+  return responses;
+});

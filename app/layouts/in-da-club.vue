@@ -169,12 +169,12 @@ onMounted(() => {
 // club avatar
 const clubAvatar = computed(() => {
   return {
-    pictureUrl: `https://impmukiwmihnyyzvyjyp.supabase.co/storage/v1/object/public/club-avatars/${clubName.value}.png`,
+    pictureUrl: `/images/club-avatars/${clubName.value}.png`,
   }
 });
 
 // setting up user avatar
-const user = useSupabaseUser();
+const { user } = useUserSession();
 
 const initials = computed(() => {
   let source = user.value?.user_metadata?.full_name || user.value?.user_metadata?.name;

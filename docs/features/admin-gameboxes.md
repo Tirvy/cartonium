@@ -17,8 +17,8 @@ Global admins manage the shared gamebox catalog (paginated CRUD) and bulk-fetch 
 ## Business rules
 
 - `/admin*` requires logged-in user with global admin relation (middleware redirects otherwise).
-- Also covered by supabase redirect include for `/admin(/*)?`.
-- Pictures: POST `add-pictures` with `gameBoxIds` → fetch BGG thumbs → Storage `gamebox-pics`.
+- Also covered by the session guard for `/admin(/*)?` in `app/middleware/auth.global.ts`.
+- Pictures: POST `add-pictures` with `gameBoxIds` → fetch BGG thumbs → Nitro storage `gamebox-pics` (`.data/gamebox-pics`, served at `/images/gamebox-pics/:id`).
 
 ## Extend safely
 

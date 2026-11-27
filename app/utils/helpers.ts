@@ -1,40 +1,32 @@
-import { Json } from "~/.generated/supabase-database";
+import type { Json } from '#shared/types/database';
 
 export function listToHashed(sortSource: { id?: number | undefined }[]) {
-    return sortSource.reduce((total: any, item) => {
-        if (item.id) {
-
-            total[item.id] = item;
-        }
-        return total;
-    }, {})
+  return sortSource.reduce((total: any, item) => {
+    if (item.id) {
+      total[item.id] = item;
+    }
+    return total;
+  }, {});
 }
 
 export function isJson(element: Json) {
-    element.t = 2;
+  const value = element as any;
 
-    if (element === null) {
-        return false
-    }
-    element.t = 2;
+  if (value === null) {
+    return false;
+  }
+  if (typeof value === 'string') {
+    return false;
+  }
+  if (typeof value === 'number') {
+    return false;
+  }
+  if (typeof value === 'boolean') {
+    return false;
+  }
+  if (Array.isArray(value)) {
+    return false;
+  }
 
-    if (typeof element === 'string') {
-        return false
-    }
-
-    if (typeof element === 'number') {
-        return false
-    }
-
-    if (typeof element === 'boolean') {
-        return false
-    }
-
-    if (Array.isArray(element)) {
-        return false
-    }
-
-    element.k = 1;
-
-    return { ...element };
+  return { ...value };
 }

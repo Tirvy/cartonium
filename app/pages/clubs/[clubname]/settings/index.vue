@@ -79,7 +79,7 @@ const gatheringWarning = ref(currentClub.value.gatheringWarning ?? '');
 
 async function saveChanges() {
 
-  const response = await useFetch('/api/supabase/club-settings', {
+  const response = await useFetch('/api/db/club-settings', {
     method: 'POST',
     query: {
       clubid: currentClub.value.id,

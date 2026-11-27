@@ -15,15 +15,15 @@ Club staff configure guest permissions, reservation contacts, collection filter 
 | Edit info | `.../information/edit.vue` (Quill) | `club-info.post.ts` |
 | Parent gate | `.../settings.vue` | non-admins bounced to gatherings |
 
-Types: `Club`, `Table`, `ClubInfo`. Transformers: `clubFromSupabase`, `tablesFromSupabase`, `clubInfoFromSupabase`.
+Types: `Club`, `Table`, `ClubInfo`. Transformers: `clubFromDb`, `tablesFromDb`, `clubInfoFromDb`.
 
 ## Business rules
 
 - Settings parent redirects users without admin rights to gatherings.
-- Supabase auth redirect **includes** settings and information edit paths.
+- Session guard (`app/middleware/auth.global.ts`) **includes** settings and information edit paths.
 - Club object in UI merges `clubs` + `clubs_settings` fields.
 
 ## Extend safely
 
-- New setting flag: DB `clubs_settings` column → `clubFromSupabase` / `Club` type → settings form → POST body field names as existing handler expects.
+- New setting flag: `db/schema.sql` column → `shared/types/database.ts` → `clubFromDb` / `Club` type → settings form → POST body field names as existing handler expects.
 - Themes save is incomplete — confirm intended persistence before wiring a new API.

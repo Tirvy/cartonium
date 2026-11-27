@@ -1,4 +1,4 @@
-import supabase from './supabase';
+import { getDb } from '#server/utils/db';
 import { BOT_NAME, type ClubBinding } from './types';
 
 const UUID_RE =
@@ -9,33 +9,25 @@ export function isClubId(value: string): boolean {
 }
 
 export async function getClubBinding(chatId: number): Promise<ClubBinding | null> {
-  if (!supabase) {
-    throw new Error('Supabase client is not configured (SUPABASE_URL / SUPABASE_SERVICE_KEY)');
-  }
+  const db = await getDb();
 
-  const { data: binding, error } = await supabase
-    .from('telegram_bot_club_bindings')
+  const binding = await db
+    .selectFrom('telegram_bot_club_bindings')
     .select('club_id')
-    .eq('chat_id', chatId)
-    .eq('bot_name', BOT_NAME)
-    .maybeSingle();
+    .where('chat_id', '=', chatId)
+    .where('bot_name', '=', BOT_NAME)
+    .executeTakeFirst();
 
-  if (error) {
-    throw new Error(error.message);
-  }
   if (!binding?.club_id) {
     return null;
   }
 
-  const { data: club, error: clubError } = await supabase
-    .from('clubs')
-    .select('id, title, url_name')
-    .eq('id', binding.club_id)
-    .maybeSingle();
+  const club = await db
+    .selectFrom('clubs')
+    .select(['id', 'title', 'url_name'])
+    .where('id', '=', binding.club_id)
+    .executeTakeFirst();
 
-  if (clubError) {
-    throw new Error(clubError.message);
-  }
   if (!club) {
     return null;
   }
@@ -49,39 +41,36 @@ export async function getClubBinding(chatId: number): Promise<ClubBinding | null
 }
 
 export async function setClubBinding(chatId: number, clubId: string): Promise<ClubBinding> {
-  if (!supabase) {
-    throw new Error('Supabase client is not configured (SUPABASE_URL / SUPABASE_SERVICE_KEY)');
-  }
   if (!isClubId(clubId)) {
     throw new Error('invalid_club_id');
   }
 
-  const { data: club, error: clubError } = await supabase
-    .from('clubs')
-    .select('id, title, url_name')
-    .eq('id', clubId)
-    .maybeSingle();
+  const db = await getDb();
+  const club = await db
+    .selectFrom('clubs')
+    .select(['id', 'title', 'url_name'])
+    .where('id', '=', clubId)
+    .executeTakeFirst();
 
-  if (clubError) {
-    throw new Error(clubError.message);
-  }
   if (!club) {
     throw new Error('club_not_found');
   }
 
-  const { error } = await supabase.from('telegram_bot_club_bindings').upsert(
-    {
+  await db
+    .insertInto('telegram_bot_club_bindings')
+    .values({
       chat_id: chatId,
       bot_name: BOT_NAME,
       club_id: club.id,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'chat_id,bot_name' },
-  );
-
-  if (error) {
-    throw new Error(error.message);
-  }
+      updated_at: new Date(),
+    })
+    .onConflict((oc) =>
+      oc.columns(['chat_id', 'bot_name']).doUpdateSet({
+        club_id: club.id,
+        updated_at: new Date(),
+      }),
+    )
+    .execute();
 
   return {
     chatId,

@@ -5,7 +5,11 @@ let botPublic = undefined;
 if (botPublicToken) {
     botPublic = new TelegramBot({ botToken: botPublicToken });
     (async () => {
-        console.log('\npublic bot initiated\n', await botPublic.getMe())
+        try {
+            console.log('\npublic bot initiated\n', await botPublic.getMe())
+        } catch (error) {
+            console.error('\npublic bot failed to authenticate (check NUXT_BOT_TOKEN)\n')
+        }
     })()
 }
 
@@ -14,7 +18,11 @@ let botLogger = undefined;
 if (botLoggerToken) {
     botLogger = new TelegramBot({ botToken: botLoggerToken });
     (async () => {
-        console.log('\nlogger bot initiated\n', await botLogger.getMe())
+        try {
+            console.log('\nlogger bot initiated\n', await botLogger.getMe())
+        } catch (error) {
+            console.error('\nlogger bot failed to authenticate (check NUXT_BOT_LOGER_TOKEN)\n')
+        }
     })()
 }
 

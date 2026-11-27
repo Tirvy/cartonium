@@ -15,7 +15,7 @@ export default defineNuxtConfig({
   },
 
   modules: [
-    '@nuxtjs/supabase',
+    'nuxt-auth-utils',
     'dayjs-nuxt',
     '@nuxtjs/i18n',
     'vuetify-nuxt-module',
@@ -48,19 +48,6 @@ export default defineNuxtConfig({
     dirs: ['types/*.ts'],
   },
 
-  supabase: {
-    redirect: true,
-    redirectOptions: {
-      login: '/',
-      callback: '/confirm',
-      include: ['/clubs/*/information/edit', '/clubs(/*)/settings(/*)?', '/admin(/*)?'],
-      exclude: ['users/*'],
-      saveRedirectToCookie: true,
-    },
-    cookieOptions: {
-      secure: true
-    }
-  },
   sourcemap: false,
   nitro: {
     experimental: {
@@ -69,18 +56,26 @@ export default defineNuxtConfig({
     scheduledTasks: {
       // Running `telegram messages` task every minute
       // '* * * * *': ['telegram:send-messages']
-    }
+    },
+    storage: {
+      'gamebox-pics': { driver: 'fs', base: './.data/gamebox-pics' },
+      'club-avatars': { driver: 'fs', base: './.data/club-avatars' },
+    },
   },
 
   runtimeConfig: {
     public: {
       botLogin: '',
-    }
+    },
+    session: {
+      name: 'cartonium-session',
+      password: '',
+    },
   },
 
 
   typescript: {
-    // "have an 'override' modifier" error in supabase/auth-js @tirvy 10.24
+    // The legacy tree still has many type errors; don't enable until they are fixed.
     typeCheck: false,
   },
 
@@ -95,12 +90,16 @@ export default defineNuxtConfig({
   },
 
   $development: {
-    supabase: {
-      cookieOptions: {
-        secure: false
-      }
+    // Dev-only fallback so `npm run dev` works without a .env secret.
+    // Set NUXT_SESSION_PASSWORD in production (32+ characters).
+    runtimeConfig: {
+      session: {
+        password: 'cartonium-local-dev-session-password-32',
+        cookie: {
+          secure: false,
+        },
+      },
     },
-    // ssr: false,
   },
 
   compatibilityDate: '2024-10-24',

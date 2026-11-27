@@ -10,7 +10,7 @@
 
 // botLuba
 
-import botClubSchedule from '~/server/telegram-bots/club-schedule/club-schedule';
+import botClubSchedule from '#server/telegram-bots/club-schedule/club-schedule';
 
 export default defineNitroPlugin((nitroApp) => {
     console.log("tgbots: Checking bots launches...");

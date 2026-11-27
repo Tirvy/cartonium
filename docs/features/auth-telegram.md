@@ -1,39 +1,52 @@
-# Feature: Telegram / Supabase auth
+# Feature: Telegram / email auth
 
 ## What it does
 
-Users authenticate primarily via Telegram Login Widget. Server verifies the widget HMAC, ensures a Supabase user exists (synthetic email/password), and returns session tokens. Middleware applies tokens from the query string.
+Users authenticate primarily via Telegram Login Widget. The server verifies the widget HMAC, upserts the user + profile, and sets a sealed session cookie. Admins can also log in with email/password.
 
 ## Where it lives
 
 | Layer | Paths |
 |-------|-------|
 | Widget UI | `app/components/common/telegramLoginButton.vue`, layouts |
-| Callback page | `app/pages/auth/telegram-callback-page.vue` |
-| Email login UI | `app/components/common/login.vue` (OAuth/guest flags largely off) |
-| Confirm | `app/pages/confirm.vue` (Supabase redirect callback) |
-| Middleware | `app/middleware/set-session.global.ts` |
-| Server route | `server/routes/auth/telegram-callback.ts` (redirect) |
-| APIs | `server/api/common/telegram-callback.ts`, `try-login.ts`, `try-register.ts`, `get-creds.ts` |
-| Utils | `server/utils/check-telegram-auth.ts`, `telegram-password-generator.ts` |
-| Config | `nuxt.config.ts` supabase redirectOptions; **dev server port 80** (required for TG login) |
+| Email login UI | `app/components/common/login.vue` (email only) |
+| Confirm | `app/pages/confirm.vue` (redirects when a session exists) |
+| Route guard | `app/middleware/auth.global.ts` |
+| Admin guard | `app/middleware/club-admin-reroute.global.ts` |
+| Server route | `server/routes/auth/telegram-callback.ts` |
+| APIs | `server/api/auth/login.post.ts`, `server/api/auth/logout.post.ts` |
+| Utils | `server/utils/check-telegram-auth.ts`, `server/utils/auth.ts` |
+| Client session | `useUserSession()` from `nuxt-auth-utils` |
+| Config | `nuxt.config.ts` (`runtimeConfig.session`, **dev server port 80**) |
 
-## Data flow
+## Data flow (Telegram)
 
-1. Widget posts user payload to callback API/route.
-2. `checkTelegramAuth` HMAC with `NUXT_BOT_TOKEN`.
-3. Password from `telegram-password-generator` + `NUXT_TELEGRAM_PASSWORD_GENERATOR`.
-4. signUp/signIn → URL with `telegram_access_token` / refresh (names as implemented).
-5. `set-session.global` establishes Supabase session and strips tokens from the URL.
+1. Widget redirects to `/auth/telegram-callback?next=...` with the Telegram payload.
+2. `checkTelegramAuth` verifies the HMAC using `NUXT_BOT_TOKEN`.
+3. `upsertTelegramUser` updates `users.raw_user_meta_data` and upserts `profiles`.
+4. `setUserSession` writes the sealed `cartonium-session` cookie.
+5. `sendRedirect` returns to a sanitized relative `next` path.
+
+## Data flow (email/password)
+
+1. `login.vue` POSTs `{ email, password }` to `/api/auth/login`.
+2. The handler reads `users.password_hash` and verifies it with scrypt.
+3. On success it sets the same session cookie.
+
+Create users with:
+
+```bash
+npm run db:create-user -- --email admin@example.com --password secret --name "Admin"
+```
 
 ## Business rules
 
 - Dev must bind port **80** (`nuxt.config.ts` `devServer`) for Telegram widget domain rules.
-- Protected routes listed in `supabase.redirectOptions.include` (settings, info edit, admin).
-- `/admin*` additionally gated by `club-admin-reroute.global.ts` + `useGetGlobalPermissions`.
+- Protected routes: `/clubs/*/information/edit`, `/clubs/*/settings/*`, `/admin*` (see `auth.global.ts`); `/users/*` is excluded.
+- `/admin*` is additionally gated by `club-admin-reroute.global.ts` + `useGetGlobalPermissions`.
+- Sessions are stored in the browser as a sealed, `HttpOnly` cookie. In dev the `Secure` flag is disabled; in production it requires HTTPS (or set `NUXT_SESSION_COOKIE_SECURE=false`).
 
 ## Extend safely
 
-- Prefer fixing/extending one callback path rather than adding another copy of `getMetadataObject`.
-- Never log or commit bot tokens or password generator secrets.
-- `login.vue` `authByTelegram` is currently a stub (`console.log`) — real TG path is the widget → callback.
+- Keep one Telegram callback path; do not add another copy of the metadata mapping.
+- Never log or commit bot tokens or session passwords.

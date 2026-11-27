@@ -1,6 +1,6 @@
-import { gatheringWithGuestsFromSupabase } from '#server/transformers';
+import { gatheringWithGuestsFromDb } from '#server/transformers';
+import { getDb } from '#server/utils/db';
 import type { GatheringWithGuests } from '~/types/frontend.js';
-import supabase from './supabase';
 
 function clampGatherings(gatheringsArray: GatheringWithGuests[]): GatheringWithGuests[] {
   const hashed = gatheringsArray.reduce((acc: Record<string, GatheringWithGuests>, gathering) => {
@@ -18,42 +18,31 @@ function clampGatherings(gatheringsArray: GatheringWithGuests[]): GatheringWithG
 }
 
 export async function fetchUpcomingGatherings(clubId: string): Promise<GatheringWithGuests[]> {
-  if (!supabase) {
-    throw new Error('Supabase client is not configured (SUPABASE_URL / SUPABASE_SERVICE_KEY)');
-  }
+  const db = await getDb();
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const { data, error } = await supabase
-    .from('gatherings_with_guests')
-    .select('*')
-    .gte('start_date', today.toISOString())
-    .eq('club_id', clubId)
-    .order('start_date', { ascending: true });
+  const data = await db
+    .selectFrom('gatherings_with_guests')
+    .selectAll()
+    .where('start_date', '>=', today.toISOString())
+    .where('club_id', '=', clubId)
+    .orderBy('start_date', 'asc')
+    .execute();
 
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return clampGatherings((data || []).map(gatheringWithGuestsFromSupabase));
+  return clampGatherings(data.map(gatheringWithGuestsFromDb));
 }
 
 export async function findProfileIdByTelegramChatId(telegramId: number): Promise<string | null> {
-  if (!supabase) {
-    return null;
-  }
-
-  const { data, error } = await supabase
-    .from('profiles')
+  const db = await getDb();
+  const row = await db
+    .selectFrom('profiles')
     .select('id')
-    .eq('chat_id', telegramId)
-    .maybeSingle();
+    .where('chat_id', '=', telegramId)
+    .executeTakeFirst();
 
-  if (error || !data) {
-    return null;
-  }
-  return data.id;
+  return row?.id ?? null;
 }
 
 function formatDateHeader(date: Date): string {

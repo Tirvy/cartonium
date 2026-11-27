@@ -2,7 +2,7 @@
   // https://nuxt.com/docs/guide/concepts/typescript
   "extends": "./.nuxt/tsconfig.json",
 
-  // next line - supabase/gotrue-js bugs in node_modules
+  // Some dependencies ship declaration files that need looser module semantics.
   "compilerOptions": {
     "verbatimModuleSyntax": false
   }

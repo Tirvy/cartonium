@@ -4,34 +4,33 @@ AI / contributor docs: [AGENTS.md](AGENTS.md) · [CODE_MAP.md](CODE_MAP.md) · [
 
 ## Setup
 
-Make sure to install the dependencies:
+Install dependencies:
 
 ```bash
-# npm
 npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
 ```
 
-## Supabase Login
+Copy the env template and fill in the Telegram values:
 
 ```bash
-npx supabase login
+cp .env.dist .env
 ```
 
-## Supabase Login
+### Database
 
-Copy .env.dist as .env
-Fill out all fields in .env
+No database server needs to be installed. On startup the app launches an
+embedded PostgreSQL instance (data in `.data/pg`, port `5433`) and applies
+`db/schema.sql` automatically.
 
-## Supabase autotypes (login requiered)
+To use an external PostgreSQL instead, set `DATABASE_URL` in `.env`. If the URL
+is unreachable the app logs a warning and falls back to the embedded database.
+
+Reset the local database by deleting `.data/pg` while the server is stopped.
+
+Create an email/password user (for admin access or local testing):
 
 ```bash
-sh execs/supabase-type.sh
+npm run db:create-user -- --email admin@example.com --password secret --name "Admin"
 ```
 
 ## Development Server
@@ -39,61 +38,51 @@ sh execs/supabase-type.sh
 Start the development server on `http://localhost:80` (`nuxt.config.ts` binds port 80 for Telegram Login; use admin privileges on Windows if needed):
 
 ```bash
-# npm
 npm run dev
-
-# pnpm
-pnpm run dev
-
-# yarn
-yarn dev
 ```
 
 ## Production
 
-Build the application for production:
+Build the application:
 
 ```bash
-# npm
 npm run build
-
-# pnpm
-pnpm run build
-
-# yarn
-yarn build
+node .output/server/index.mjs
 ```
 
-node .output/server/index.mjs
+Set `NUXT_SESSION_PASSWORD` (32+ characters) in production. The embedded
+database expects `db/schema.sql` to be present next to the project root (run
+from the project directory, as above).
 
-Locally preview production build:
+Preview locally:
 
 ```bash
-# npm
 npm run preview
-
-# pnpm
-pnpm run preview
-
-# yarn
-yarn preview
 ```
 
 Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
 
+Docker (optional; the embedded database needs a glibc-based image):
+
+```bash
 docker build . -t cartonis -f Dockerfile
-docker run -p 80:80 --env-file .env -d cartonis
+docker run -p 80:3000 --env-file .env -d cartonis
 
-# build Docker localy (mac)
+# build Docker locally (mac)
 sh execs/docker-builder.sh
-
-# i18n
-Translations use nuxt-translation-manager. To edit/add translations edit file "i18n/locales/translations.csv". Im using vscode extension to do it easier.
-
-To use translation texts in pages use 
 ```
-{{ $t('greet.hello_world')}}
+
+## i18n
+
+Translations use nuxt-translation-manager. To edit/add translations edit file "i18n/locales/translations.csv". I'm using the vscode extension to do it easier.
+
+To use translation texts in pages use
+
+```
+{{ $t('greet.hello_world') }}
+```
 
 ```javascript
+```
 
-And remember! If you use translations inside <script> - make them computable so they change when user switches locale.
+And remember! If you use translations inside `<script>` - make them computable so they change when user switches locale.
