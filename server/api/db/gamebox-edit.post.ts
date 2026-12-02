@@ -1,22 +1,32 @@
-import { getDb } from '#server/utils/db';
-import { gameBoxToDb } from '#server/transformers';
+import { z } from 'zod';
+import type { GameBoxWithClub } from '#shared/types/frontend';
+import { gameBoxFromDb, gameBoxToDb } from '#server/transformers';
+import { requireGlobalAdmin } from '#server/utils/authz';
+import { readBodyAs } from '#server/utils/validation';
+import { gameboxInputSchema } from './gamebox-add.post';
+
+const editSchema = z.object({
+  gamebox: gameboxInputSchema.extend({
+    id: z.coerce.number().int().positive(),
+  }),
+});
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
-  const gamebox = body.gamebox;
+  const body = await readBodyAs(event, editSchema);
+  const { db } = await requireGlobalAdmin(event);
 
-  if (!gamebox?.id) {
-    throw createError({ statusCode: 400, statusMessage: 'gamebox.id is required' });
-  }
-
-  const values = { ...gameBoxToDb(gamebox) } as Record<string, unknown>;
+  const values = { ...gameBoxToDb(body.gamebox as unknown as GameBoxWithClub) } as Record<
+    string,
+    unknown
+  >;
   delete values.id;
 
-  const db = await getDb();
-  return db
+  const updated = await db
     .updateTable('gameboxes')
-    .set(values as any)
-    .where('id', '=', Number(gamebox.id))
+    .set(values as never)
+    .where('id', '=', body.gamebox.id)
     .returningAll()
     .execute();
+
+  return updated.map(gameBoxFromDb);
 });

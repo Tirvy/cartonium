@@ -2,8 +2,8 @@
     <v-container>
         <template v-if="gathwd">
             <pages-gatherings-table-item view="full" :gathering="gathwd" :loading="loadingId === gathwd.id"
-                :gatheringComputedValue="gatheringsComputedValues[gathwd.id]" @showDialogGuests="showDialogGuests"
-                @guestSet="guestSet" @edit="gatheringEdit(gathwd)"
+                :gathering-computed-value="gatheringsComputedValues[gathwd.id]!" @show-dialog-guests="showDialogGuests"
+                @guest-set="guestSet" @edit="gatheringEdit(gathwd)"
                 @remove="gatheringRemove(gathwd)"></pages-gatherings-table-item>
         </template>
 
@@ -32,7 +32,7 @@ const emits = defineEmits(['gatheringEdit', 'gatheringRemove', 'showDialogGuests
 const currentClub: Ref<Club> = useState('club');
 
 const route = useRoute();
-const gatheringId = +route.params.id;
+const gatheringId = Number(route.params.id) || 0;
 
 const gathwd = computed<GatheringWithGuests | undefined>(() => {
     const found = props.gatheringsWithDates.find((gathwd: any) => gathwd.gathering?.id === gatheringId);
@@ -47,7 +47,7 @@ watch(() => props.loadingList, () => {
         if (!gathwd.value) {
             navigateTo('../table/list', { replace: true });
         }
-        if (gathwd) {
+        if (gathwd.value) {
             setHead();
         }
     }

@@ -54,7 +54,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import type { Ref, ComputedRef } from 'vue'
-import type { GameBox } from '~/types/frontend.js';
+import type { GameBox } from '#shared/types/frontend';
 import { ruleIsNumber } from '@/utils/rules.js';
 
 const { clubPermissions } = useClubPermissions();
@@ -69,11 +69,11 @@ const drawerState: Ref<boolean> = ref(true);
 const loading: Ref<boolean> = ref(false);
 
 const currentClub: Ref<Club> = useState('club');
-const settings = {
+const settings = computed(() => ({
     collectionSearchRating: currentClub.value.collectionSearchRating,
     collectionSearchDuration: currentClub.value.collectionSearchDuration,
     collectionSearchPlayers: currentClub.value.collectionSearchPlayers,
-}
+}))
 
 definePageMeta({
     name: 'club-collection'
@@ -88,11 +88,11 @@ const filter = ref(
     }
 );
 
-setTimeout(() => {
+onMounted(() => {
     if (mobile.value) {
         drawerState.value = false;
     }
-}, 100)
+})
 
 const filterApplied = ref({ ...filter.value });
 
@@ -118,14 +118,16 @@ const collectionFiltered: ComputedRef<GameBox[]> = computed(() => {
 
 const fetchData = async () => {
     loading.value = true;
-    const ret: GameBox[] = await $fetch(`/api/db/club-collection`, {
-        query: {
-            clubid: currentClub.value.id,
-        }
-    });
-    fetchedCollection.value = ret;
-    loading.value = false;
+    try {
+        fetchedCollection.value = await $fetch<GameBox[]>('/api/db/club-collection', {
+            query: {
+                clubid: currentClub.value.id,
+            },
+        });
+    } finally {
+        loading.value = false;
+    }
 }
 
-fetchData();
+await fetchData();
 </script>

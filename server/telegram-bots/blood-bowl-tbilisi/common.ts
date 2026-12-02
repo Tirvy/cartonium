@@ -35,7 +35,7 @@ export async function addNewChatData(newValue: TelegramChatData) {
     const existingChatIndex = telegramChats.findIndex(item => {
         return (newValue.chatId && item.chatId === newValue.chatId) || (newValue.tourplayName && item.tourplayName === newValue.tourplayName)
     });
-    let toPush = [] as TelegramChatData[];
+    let toPush: TelegramChatData[];
     if (existingChatIndex === -1) {
         toPush = [...telegramChats, newValue];
     } else {

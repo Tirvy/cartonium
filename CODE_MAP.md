@@ -8,16 +8,16 @@ AI_DOCS: AGENTS.md | CODE_MAP.md | docs/ | .cursor/rules/*.mdc
 
 ## COMMANDS
 DEV: npm run dev
-DEV_NOTE: binds 0.0.0.0:80 (nuxt.config); Telegram login requires this port
+DEV_NOTE: 127.0.0.1:80 by default; override NUXT_DEV_HOST / NUXT_DEV_PORT
 DEV_HOST: npm run devhost
 BUILD: npm run build
 START_PROD: node .output/server/index.mjs
 PREVIEW: npm run preview
 CREATE_USER: npm run db:create-user -- --email --password [--name]
-DOCKER_BUILD: docker build . -t cartonis -f Dockerfile
-DOCKER_RUN: docker run -p 80:80 --env-file .env -d cartonis
-DOCKER_LOCAL: sh execs/docker-builder.sh
-TEST: none
+LINT: npm run lint
+TYPECHECK: npm run typecheck (also runs during build)
+TEST: npm run test (Vitest)
+CI: .github/workflows/ci.yml (lint + typecheck + test + build)
 FORMAT: npm run format
 FORMAT_CHECK: npm run format:check
 
@@ -25,26 +25,23 @@ FORMAT_CHECK: npm run format:check
 FILE: nuxt.config.ts | ROLE: Nuxt modules, i18n, session runtimeConfig, Nitro storage, port 80
 FILE: vuetify.config.ts | ROLE: light/dark themes, VBtn defaults, locale ru
 FILE: tsconfig.json | ROLE: extends .nuxt/tsconfig; verbatimModuleSyntax false
-FILE: Dockerfile | ROLE: node:20 build + CMD .output/server/index.mjs
+FILE: eslint.config.mjs | ROLE: Nuxt ESLint flat config
+FILE: vitest.config.ts | ROLE: Vitest node environment, tests/ include
 FILE: .env.dist | ROLE: env template (names only below)
-FILE: .dockerignore | ROLE: docker ignore rules
-FILE: package.json | ROLE: scripts + deps
+FILE: package.json | ROLE: scripts + deps; engines node >=22.12
 FILE: README.md | ROLE: setup/run docs
 FILE: i18n/locales/translations.csv | ROLE: nuxt-translation-manager source strings
 FILE: public/privacy-policy.html | ROLE: static privacy page
 FILE: db/schema.sql | ROLE: local PostgreSQL schema (idempotent, applied on startup)
 FILE: scripts/create-user.mjs | ROLE: create/update email user in local DB
-FILE: execs/docker-builder.sh | ROLE: docker build with .env as build-args
-ENV_KEYS: DATABASE_URL, PG_PORT, PG_USER, PG_PASSWORD, PG_DATABASE, PG_DATA_DIR, DB_AUTO_MIGRATE, NUXT_SESSION_PASSWORD, NUXT_BOT_TOKEN, NUXT_PUBLIC_BOT_LOGIN, NUXT_BOT_BLOODBOWL_TOKEN, NUXT_BOT_BLOODBOWL_SPREADSHEET, NUXT_BOT_BLOODBOWL_LEAGUE, NUXT_BOT_SCHEDULE_TOKEN
-DOCKER_ARGS_EXTRA: NUXT_BOT_LOGER_TOKEN, NUXT_BOT_LUBA_TOKEN, NUXT_BOT_LUBA_SPREADSHEET, GOOGLE_CREDS_URL, NITRO_PORT, PORT
+ENV_KEYS: DATABASE_URL, PG_PORT, PG_USER, PG_PASSWORD, PG_DATABASE, PG_DATA_DIR, DB_AUTO_MIGRATE, NUXT_SESSION_PASSWORD, NUXT_BOT_TOKEN, NUXT_PUBLIC_BOT_LOGIN, NUXT_PUBLIC_DEFAULT_CLUB, NUXT_TELEGRAM_TECH_CHAT_ID, NUXT_BOT_BLOODBOWL_TOKEN, NUXT_BOT_BLOODBOWL_SPREADSHEET, NUXT_BOT_BLOODBOWL_LEAGUE, NUXT_BOT_BLOODBOWL_SUPPORT_ID, NUXT_BOT_SCHEDULE_TOKEN
+ENV_KEYS_EXTRA: NUXT_BOT_LOGER_TOKEN, NUXT_BOT_LUBA_TOKEN, NUXT_BOT_LUBA_SPREADSHEET, NUXT_BOT_FLOODREADER_TOKEN, NUXT_DEV_HOST, NUXT_DEV_PORT
 
 ## SHARED TYPES
 FILE: shared/types/frontend.ts | ROLE: UI/domain camelCase types
 FILE: shared/types/database.ts | ROLE: Kysely Database + Tables helpers
-FILE: shared/types/auth.ts | ROLE: AuthUser / AuthUserMetadata session shape
-FILE: shared/types/auth.d.ts | ROLE: #auth-utils User augmentation
-FILE: shared/types/index.d.ts | ROLE: Nitro $Fetch typed-response override
-FILE: shared/types/visit.d.ts | ROLE: Visit type (unused by app)
+FILE: shared/types/auth.ts | ROLE: AuthUser / AuthUserMetadata + role constants
+FILE: shared/types/creds.d.ts | ROLE: declaration for optional bot creds.json
 
 TYPE: GameBox { id, aliasTesera, idBgg, idTesera, linkBgg, linkTesera, photoUrl, playersGood, playersMax, playersMin, playtimeAvg, playtimeMax, playtimeMin, ratingBgg, ratingTesera, title, titles, year }
 TYPE: GameBoxWithClub extends GameBox { clubId }
@@ -68,7 +65,6 @@ TYPE: TelegramNotification { to, type, why, what, bot_name }
 TYPE: Schedule { id, title, visibility, history }
 TYPE: ScheduleHistoryItem { id, created, segmentSize, segments }
 TYPE: Loaders { [key]: boolean }
-TYPE: Visit { visiterId, start, end, checkType, checkSum }
 
 ## APP — ROOT / LAYOUTS / MIDDLEWARE / PLUGINS / UTILS
 FILE: app/app.vue | ROLE: root shell — loading + NuxtLayout + NuxtPage
@@ -91,12 +87,16 @@ FILE: app/utils/gamebox-picture-get.ts | ROLE: local /images/gamebox-pics/:id el
 FN: gameboxPictureGet(gamebox) | ....
 
 ## APP — COMPOSABLES
-FILE: app/composables/useClubPermissions.ts | ROLE: user↔current-club relation (useUserSession)
-FN: useClubPermissions() → { clubPermissions, update }
-FILE: app/composables/useConstants.ts | ROLE: named constant bags (GameBox columns)
-FN: useConstants(key) → any
+FILE: app/composables/useAuthUser.ts | ROLE: typed session user (AuthUser | null)
+FN: useAuthUser() → ComputedRef<AuthUser | null>
+FILE: app/composables/useClubPermissions.ts | ROLE: user↔current-club relation, ensure/update
+FN: useClubPermissions() → { clubPermissions, permissions, update, ensure }
+FILE: app/composables/useConstants.ts | ROLE: typed GameBox column names
+FN: useConstants('columns') → GameBoxColumn[]
 FILE: app/composables/useCurrentUserAsGuest.ts | ROLE: session user → GatheringGuest
 FN: useCurrentUserAsGuest() → GatheringGuest
+FILE: app/composables/useThemePreference.ts | ROLE: cookie-backed light/dark theme
+FN: useThemePreference() → { isDark, init, apply, setDark }
 FILE: app/composables/useDebounce.ts | ROLE: debounce wrapper
 FN: useDebounce(func, timeout) → (...args) => void
 FILE: app/composables/useDefaultPage.ts | ROLE: post-login route → club terra gatherings
@@ -147,12 +147,10 @@ FILE: app/pages/clubs/[clubname]/profile/index.vue | ROLE: profile — theme tog
 FILE: app/pages/clubs/[clubname]/profile/schedules/list.vue | ROLE: user’s availability schedules
 FILE: app/pages/clubs/[clubname]/profile/schedules/item/[[id]].vue | ROLE: create/edit weekly availability board
 FN: saveSchedule() / changeSchedule(value) | ....
-FILE: app/pages/clubs/[clubname]/profile/schedules/compare.vue | ROLE: stub
 FILE: app/pages/clubs/[clubname]/profile/schedules/not-found.vue | ROLE: schedule 404
 
 ## APP — COMPONENTS
 FILE: app/components/fast-action.vue | ROLE: FAB slot wrapper
-FILE: app/components/gamebox-adder.vue | ROLE: gamebox list (add emit unused)
 FILE: app/components/gamebox-item.vue | ROLE: club-collection card
 FILE: app/components/library-item.vue | ROLE: user-collection card w/ chips
 FILE: app/components/user-avatar.vue | ROLE: avatar from GatheringGuest
@@ -163,6 +161,7 @@ FILE: app/components/common/telegramLoginButton.vue | ROLE: injects TG Login Wid
 FILE: app/components/common/week-indicator.vue | ROLE: week strip highlighting target day
 FILE: app/components/pages/cookie/asker.client.vue | ROLE: cookie-consent banner (client-only)
 FILE: app/components/pages/gatherings/table-item.vue | ROLE: gathering card (minimal/compact/full)
+FILE: app/components/pages/gatherings/gathering-actions-menu.vue | ROLE: owner/guest action menu
 FILE: app/components/pages/gatherings/table-item-skeleton.vue | ROLE: gathering card skeleton
 FILE: app/components/pages/schedule/schedule-board.vue | ROLE: week×hour availability grid drag-toggle
 FN: invertSegment(dayIndex, timeIndex) / updateSegments() | ....
@@ -180,23 +179,34 @@ FILE: server/transformers.ts | ROLE: snake_case DB ↔ camelCase frontend
 FN: clubFromDb(data, clubSettingsData) → Club | ....
 FN: clubCollectionFromDb(data) → ClubCollection | ....
 FN: clubInfoFromDb(data) → ClubInfo | ....
+FN: clubSettingsFromDb(data) → ClubSettings | ....
 FN: gameBoxFromDb(data) → GameBoxWithClub | ....
 FN: gameBoxToDb(gameBox) → Tables<'gameboxes'> | ....
 FN: gatheringFromDb(data) → Gathering | ....
 FN: gatheringWithGuestsFromDb(data) → GatheringWithGuests | ....
 FN: tablesFromDb(data) → Table | ....
 FN: scheduleFromDb(data) → Schedule | ....
-FILE: server/utils/db/index.ts | ROLE: pg Pool + Kysely; embedded PG bootstrap + schema apply
-FN: getDb() → Promise<Kysely<Database>>
-FILE: server/utils/auth.ts | ROLE: session helpers, scrypt hashing, Telegram user upsert
-FN: hashPasswordScrypt / verifyPasswordScrypt / toAuthUser / saveSession / getSessionUser / requireSessionUser / upsertTelegramUser | ....
-FILE: server/utils/check-telegram-auth.ts | ROLE: HMAC-verify TG Login Widget payload
+FILE: server/utils/db/index.ts | ROLE: pg Pool + Kysely; embedded PG bootstrap, advisory-locked schema apply, closeDb
+FN: getDb() / closeDb() → Promise<Kysely<Database>> / Promise<void>
+FILE: server/utils/auth.ts | ROLE: session helpers, async scrypt hashing, Telegram user upsert
+FN: hashPasswordScrypt / verifyPasswordScrypt (async) / toAuthUser / saveSession / getSessionUser / requireSessionUser / upsertTelegramUser | ....
+FILE: server/utils/authz.ts | ROLE: server-side role checks
+FN: requireClubAdmin(event, clubId) / requireGlobalAdmin(event) / canCreateGathering / assertTableBelongsToClub / assertGameboxExists | ....
+FILE: server/utils/validation.ts | ROLE: zod request validation helpers
+FN: readBodyAs / getQueryAs / parseWith / uuidSchema / positiveIdSchema | ....
+FILE: server/utils/env.ts | ROLE: zod-validated server env access
+FILE: server/utils/rate-limit.ts | ROLE: in-memory login rate limiting
+FN: checkRateLimit(key, limit, windowMs) / clientKey(event) | ....
+FILE: server/utils/markdown.ts | ROLE: Telegram MarkdownV2 escaping
+FN: escapeMarkdownV2(value) | ....
+FILE: server/utils/check-telegram-auth.ts | ROLE: HMAC-verify TG Login Widget payload; auth_date + timingSafeEqual
 FN: default(tgData: TelegramLoginPayload) → boolean | ....
 FILE: server/utils/telegram-bots.ts | ROLE: shared botPublic + botLogger instances
 FILE: server/utils/send-telegram-message.ts | ROLE: send via botPublic MarkdownV2
 FN: sendTelegramMessage(message) | ....
-FILE: server/utils/telegram-notify.ts | ROLE: notify wrapper
+FILE: server/utils/telegram-notify.ts | ROLE: awaited notify wrapper with error logging
 FN: telegramNotify(event, message) | ....
+FILE: server/telegram-bots/google-sheets.ts | ROLE: shared Google Sheets auth client for optional bots
 FILE: server/utils/profile-club-rights.ts | ROLE: session user’s club_id list
 FN: profileClubRights(event) | ....
 FILE: server/plugins/database.ts | ROLE: bootstraps DB on server start
@@ -210,8 +220,8 @@ FILE: server/routes/images/club-avatars/[name].get.ts | ROLE: serve local club a
 ENDPOINT: GET /images/club-avatars/:name | ROLE: image bytes + cache headers
 
 ## SERVER — API CATCH-ALL / AUTH / BGG / TESERA / COMMON
-FILE: server/api/[...].ts | ROLE: unmatched /api/* stub
-ENDPOINT: ANY /api/** | ROLE: returns "Hello Nitro"
+FILE: server/api/[...].ts | ROLE: unmatched /api/* → 404 JSON error
+ENDPOINT: ANY /api/** | ROLE: 404
 FILE: server/api/health.get.ts | ROLE: DB connectivity check
 ENDPOINT: GET /api/health | ROLE: {ok, clubs}
 FILE: server/api/auth/login.post.ts | ROLE: email/password login → session cookie
@@ -265,9 +275,9 @@ FILE: server/api/db/gamebox-add.post.ts | ROLE: insert new gameboxes
 ENDPOINT: POST /api/db/gamebox-add | ROLE: body GameBox[] ignore duplicate alias_tesera
 FILE: server/api/db/gamebox-edit.post.ts | ROLE: update one gamebox
 ENDPOINT: POST /api/db/gamebox-edit | ROLE: body.gamebox by id
-FILE: server/api/db/my-global-permissions.ts | ROLE: current user club rights
+FILE: server/api/db/my-global-permissions.get.ts | ROLE: current user club rights
 ENDPOINT: GET /api/db/my-global-permissions | ROLE: profiles_club_rights for session
-FILE: server/api/db/my-clubs-permissions.ts | ROLE: rights for current-user+club
+FILE: server/api/db/my-clubs-permissions.get.ts | ROLE: rights for current-user+club
 ENDPOINT: GET /api/db/my-clubs-permissions?clubid= | ROLE: filtered rights
 FILE: server/api/db/gatherings.get.ts | ROLE: upcoming gatherings w/ guests
 ENDPOINT: GET /api/db/gatherings?clubid=&date-from= | ROLE: merged by id
@@ -278,11 +288,11 @@ FILE: server/api/db/gathering.post.ts | ROLE: create/update gathering + host gue
 ENDPOINT: POST /api/db/gathering | ROLE: insert/update gatherings + host guest
 FILE: server/api/db/gathering-remove.post.ts | ROLE: delete gathering + notify
 ENDPOINT: POST /api/db/gathering-remove | ROLE: delete + TG cancel msgs
-FILE: server/api/db/gatherings-set-guest.ts | ROLE: upsert guest count + notify
+FILE: server/api/db/gatherings-set-guest.post.ts | ROLE: upsert guest count, capacity check + notify
 ENDPOINT: POST /api/db/gatherings-set-guest | ROLE: {gathering_id, guest_id, number}
-FILE: server/api/db/schedule-list.ts | ROLE: user’s schedules
+FILE: server/api/db/schedule-list.get.ts | ROLE: user’s schedules
 ENDPOINT: GET /api/db/schedule-list | ROLE: → Schedule[]
-FILE: server/api/db/schedule-find.ts | ROLE: one schedule + history
+FILE: server/api/db/schedule-find.get.ts | ROLE: one schedule + history
 ENDPOINT: GET /api/db/schedule-find?scheduleId= | ROLE: → Schedule
 FILE: server/api/db/schedule.post.ts | ROLE: create/rename schedule + history
 ENDPOINT: POST /api/db/schedule | ROLE: insert/update + history segments → id
@@ -354,7 +364,6 @@ TABLE: profiles | ROLE: public user profile (telegram, bot, chat_id)
 TABLE: profiles_club_rights | ROLE: user–club role (relation_type)
 TABLE: tables | ROLE: physical tables at a club
 TABLE: telegram_chats | ROLE: user↔bot chat mapping
-TABLE: telegram_chats_logs | ROLE: bot/admin chat log mapping
 TABLE: telegram_bot_club_bindings | ROLE: side-bot chat→club context
 TABLE: user_schedules | ROLE: named availability calendars
 TABLE: user_schedules_history | ROLE: time-segment availability snapshots

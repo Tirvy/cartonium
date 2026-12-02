@@ -79,7 +79,9 @@ flowchart TB
 - `server/utils/db/index.ts` owns the connection.
 - If `DATABASE_URL` is reachable, it is used.
 - Otherwise an embedded PostgreSQL cluster is initialised in `.data/pg` (UTF-8) and started on port `5433`.
-- `db/schema.sql` is idempotent and applied on startup (`DB_AUTO_MIGRATE`).
+- `db/schema.sql` is idempotent and applied on startup (`DB_AUTO_MIGRATE`) under a Postgres advisory lock.
+- Foreign keys/checks are added idempotently with `NOT VALID` so existing databases upgrade without a full scan.
+- `closeDb()` stops the Kysely pool and embedded PostgreSQL on shutdown.
 - In production the embedded package is loaded from the project's `node_modules` (Nitro trims native files from its bundle).
 
 ## State management
@@ -87,7 +89,8 @@ flowchart TB
 No Pinia. Shared keys:
 
 - `club` — current club (parent writer)
-- `clubPermissions` — `useClubPermissions`
+- `clubPermissions` — `useClubPermissions` (loaded per user+club via `ensure()`)
+- `clubPermissionsKey` — cache key for the above
 - `lastGathering` / `lastGatheringName` — handoff after create
 
 Also: `useUserSession()` (session user), cookie `theme`, cookie `redirect-path`, localStorage `gatherings-view`.
@@ -101,8 +104,9 @@ Also: `useUserSession()` (session user), cookie `theme`, cookie `redirect-path`,
 ## API communication
 
 - Prefixes: `/api/db`, `/api/bgg`, `/api/tesera`, `/api/common`, `/api/auth`.
-- Catch-all `server/api/[...].ts` returns `"Hello Nitro"`.
-- Client mostly untyped `$fetch`; bodies often snake_case for DB POSTs.
+- Catch-all `server/api/[...].ts` returns a JSON 404.
+- Request bodies/queries are validated with zod (`server/utils/validation.ts`).
+- Every mutating handler checks `requireSessionUser` / `requireClubAdmin` / `requireGlobalAdmin`.
 
 ## Server / client boundaries
 

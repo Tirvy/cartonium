@@ -251,5 +251,135 @@ LEFT JOIN public.gatherings_guests gg
 LEFT JOIN public.profiles p ON gg.user_id = p.id
 LEFT JOIN public.users_raw_data owner ON g.owner_id = owner.id
 LEFT JOIN public.users_raw_data rd ON gg.user_id = rd.id
-LEFT JOIN public.gameboxes gb ON g.gamebox_id = gb.id
-WHERE g.start_date >= (CURRENT_DATE - INTERVAL '1 day');
+LEFT JOIN public.gameboxes gb ON g.gamebox_id = gb.id;
+
+-- Constraints and migrations ------------------------------------------------
+-- Kept idempotent so the file can still be applied on every startup. New
+-- constraints use NOT VALID so an existing database with legacy rows can be
+-- upgraded without a full table scan; new writes are still checked.
+
+ALTER TABLE public.clubs_info ALTER COLUMN club_id DROP DEFAULT;
+ALTER TABLE public.profiles ALTER COLUMN chat_id DROP NOT NULL;
+ALTER TABLE public.clubs_settings ALTER COLUMN themes DROP DEFAULT;
+ALTER TABLE public.clubs_settings
+    ALTER COLUMN themes TYPE jsonb USING themes::jsonb;
+ALTER TABLE public.clubs_settings ALTER COLUMN themes SET DEFAULT '{}'::jsonb;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM public.profiles_club_rights
+        WHERE profile_id IS NULL OR club_id IS NULL
+    ) THEN
+        ALTER TABLE public.profiles_club_rights ALTER COLUMN profile_id SET NOT NULL;
+        ALTER TABLE public.profiles_club_rights ALTER COLUMN club_id SET NOT NULL;
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.profiles_club_rights
+        GROUP BY profile_id, club_id, relation_type
+        HAVING count(*) > 1
+    ) THEN
+        CREATE UNIQUE INDEX IF NOT EXISTS profiles_club_rights_unique_idx
+            ON public.profiles_club_rights (profile_id, club_id, relation_type);
+    END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS user_schedules_owner_idx
+    ON public.user_schedules (owner_id);
+CREATE INDEX IF NOT EXISTS gatherings_guests_user_idx
+    ON public.gatherings_guests (user_id);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'clubs_collections_club_id_fkey') THEN
+        ALTER TABLE public.clubs_collections
+            ADD CONSTRAINT clubs_collections_club_id_fkey
+            FOREIGN KEY (club_id) REFERENCES public.clubs (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'clubs_collections_game_box_id_fkey') THEN
+        ALTER TABLE public.clubs_collections
+            ADD CONSTRAINT clubs_collections_game_box_id_fkey
+            FOREIGN KEY (game_box_id) REFERENCES public.gameboxes (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'clubs_info_club_id_fkey') THEN
+        ALTER TABLE public.clubs_info
+            ADD CONSTRAINT clubs_info_club_id_fkey
+            FOREIGN KEY (club_id) REFERENCES public.clubs (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'clubs_settings_club_id_fkey') THEN
+        ALTER TABLE public.clubs_settings
+            ADD CONSTRAINT clubs_settings_club_id_fkey
+            FOREIGN KEY (club_id) REFERENCES public.clubs (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'gatherings_owner_id_fkey') THEN
+        ALTER TABLE public.gatherings
+            ADD CONSTRAINT gatherings_owner_id_fkey
+            FOREIGN KEY (owner_id) REFERENCES public.users (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'gatherings_club_id_fkey') THEN
+        ALTER TABLE public.gatherings
+            ADD CONSTRAINT gatherings_club_id_fkey
+            FOREIGN KEY (club_id) REFERENCES public.clubs (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'gatherings_table_id_fkey') THEN
+        ALTER TABLE public.gatherings
+            ADD CONSTRAINT gatherings_table_id_fkey
+            FOREIGN KEY (table_id) REFERENCES public.tables (id) ON DELETE SET NULL NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'gatherings_gamebox_id_fkey') THEN
+        ALTER TABLE public.gatherings
+            ADD CONSTRAINT gatherings_gamebox_id_fkey
+            FOREIGN KEY (gamebox_id) REFERENCES public.gameboxes (id) ON DELETE SET NULL NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'gatherings_guests_gathering_id_fkey') THEN
+        ALTER TABLE public.gatherings_guests
+            ADD CONSTRAINT gatherings_guests_gathering_id_fkey
+            FOREIGN KEY (gathering_id) REFERENCES public.gatherings (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'gatherings_guests_user_id_fkey') THEN
+        ALTER TABLE public.gatherings_guests
+            ADD CONSTRAINT gatherings_guests_user_id_fkey
+            FOREIGN KEY (user_id) REFERENCES public.users (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'profiles_club_rights_profile_id_fkey') THEN
+        ALTER TABLE public.profiles_club_rights
+            ADD CONSTRAINT profiles_club_rights_profile_id_fkey
+            FOREIGN KEY (profile_id) REFERENCES public.users (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'profiles_club_rights_club_id_fkey') THEN
+        ALTER TABLE public.profiles_club_rights
+            ADD CONSTRAINT profiles_club_rights_club_id_fkey
+            FOREIGN KEY (club_id) REFERENCES public.clubs (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'tables_club_id_fkey') THEN
+        ALTER TABLE public.tables
+            ADD CONSTRAINT tables_club_id_fkey
+            FOREIGN KEY (club_id) REFERENCES public.clubs (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'telegram_chats_user_id_fkey') THEN
+        ALTER TABLE public.telegram_chats
+            ADD CONSTRAINT telegram_chats_user_id_fkey
+            FOREIGN KEY (user_id) REFERENCES public.users (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'user_schedules_owner_id_fkey') THEN
+        ALTER TABLE public.user_schedules
+            ADD CONSTRAINT user_schedules_owner_id_fkey
+            FOREIGN KEY (owner_id) REFERENCES public.users (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'user_schedules_history_schedule_id_fkey') THEN
+        ALTER TABLE public.user_schedules_history
+            ADD CONSTRAINT user_schedules_history_schedule_id_fkey
+            FOREIGN KEY (schedule_id) REFERENCES public.user_schedules (id) ON DELETE CASCADE NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'gatherings_guests_max_check') THEN
+        ALTER TABLE public.gatherings
+            ADD CONSTRAINT gatherings_guests_max_check CHECK (guests_max >= 1) NOT VALID;
+    END IF;
+END $$;
+
+-- Unused and stores bot tokens in plaintext; removed intentionally.
+DROP TABLE IF EXISTS public.telegram_chats_logs;

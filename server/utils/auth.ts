@@ -1,18 +1,29 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import type { H3Event, EventHandlerRequest } from 'h3';
 import type { Selectable } from 'kysely';
 import type { UsersTable } from '#shared/types/database';
 import type { AuthUser, AuthUserMetadata } from '#shared/types/auth';
 import type { TelegramLoginPayload } from './check-telegram-auth';
 import { getDb } from './db';
+import { env } from './env';
 
-export function hashPasswordScrypt(password: string): string {
+const scryptAsync = promisify(scrypt) as (
+  password: string,
+  salt: string,
+  keylen: number,
+) => Promise<Buffer>;
+
+export async function hashPasswordScrypt(password: string): Promise<string> {
   const salt = randomBytes(16).toString('hex');
-  const hash = scryptSync(password, salt, 64).toString('hex');
+  const hash = (await scryptAsync(password, salt, 64)).toString('hex');
   return `scrypt$${salt}$${hash}`;
 }
 
-export function verifyPasswordScrypt(password: string, stored: string | null): boolean {
+export async function verifyPasswordScrypt(
+  password: string,
+  stored: string | null,
+): Promise<boolean> {
   if (!stored) {
     return false;
   }
@@ -21,7 +32,10 @@ export function verifyPasswordScrypt(password: string, stored: string | null): b
     return false;
   }
   const expected = Buffer.from(hash, 'hex');
-  const actual = scryptSync(password, salt, expected.length);
+  if (!expected.length) {
+    return false;
+  }
+  const actual = await scryptAsync(password, salt, expected.length);
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
@@ -104,7 +118,7 @@ export async function upsertTelegramUser(tgData: TelegramLoginPayload): Promise<
       full_name: fullName || null,
       avatar_url: tgData.photo_url || null,
       telegram_username: tgData.username || null,
-      bot_name: process.env.NUXT_PUBLIC_BOT_LOGIN || '',
+      bot_name: env.NUXT_PUBLIC_BOT_LOGIN,
       chat_id: tgData.id,
     })
     .onConflict((oc) =>
@@ -113,7 +127,7 @@ export async function upsertTelegramUser(tgData: TelegramLoginPayload): Promise<
         full_name: fullName || null,
         avatar_url: tgData.photo_url || null,
         telegram_username: tgData.username || null,
-        bot_name: process.env.NUXT_PUBLIC_BOT_LOGIN || '',
+        bot_name: env.NUXT_PUBLIC_BOT_LOGIN,
         chat_id: tgData.id,
       }),
     )

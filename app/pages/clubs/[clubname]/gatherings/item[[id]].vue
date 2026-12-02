@@ -179,7 +179,7 @@ const gameboxSource = ref('club');
 
 function updatePeopleCount(val: number | undefined) {
     if (!val) return;
-    let foundGamebox = gameboxesSearchList.value?.find(box => box.id === val);
+    const foundGamebox = gameboxesSearchList.value?.find(box => box.id === val);
     if (!isGuestsMaxDirty.value && foundGamebox) {
         guestsMax.value = (foundGamebox.playersMax || '4')?.toString();
     }
@@ -201,7 +201,7 @@ const updateGameboxSearch = useDebounce((search: string) => {
 // ---- getting this previously saved gathering
 // ---- navigating to 404 if gathering not found
 const route = useRoute();
-const findingId = +route.params.id;
+const findingId = Number(route.params.id) || 0;
 const { data: foundGathering, execute: findGathering, status: findGatheringStatus } = await useLazyFetch<Gathering>(
     '/api/db/gathering-find',
     {
@@ -247,9 +247,9 @@ async function saveGathering() {
     }
 
     let dateToSend = dateAdapter.date(startDate.value);
-    const hoursMinutes = startTime.value.split(":");
-    dateToSend = dateAdapter.setHours(dateToSend, +hoursMinutes[0]);
-    dateToSend = dateAdapter.setMinutes(dateToSend, +hoursMinutes[1]);
+    const [hours = '0', minutes = '0'] = startTime.value.split(':');
+    dateToSend = dateAdapter.setHours(dateToSend, +hours);
+    dateToSend = dateAdapter.setMinutes(dateToSend, +minutes);
 
     loaders.value.save = true;
     const data: any = await $fetch('/api/db/gathering', {

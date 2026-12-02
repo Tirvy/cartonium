@@ -11,9 +11,9 @@ Where things live and where to put new work. Path inventory: `CODE_MAP.md`.
 | `shared/types/` | Shared TS types (frontend domain, Kysely DB types, auth user) |
 | `db/schema.sql` | Schema source of truth (applied on startup) |
 | `scripts/` | `create-user.mjs` local user helper |
+| `tests/` | Vitest unit tests for pure helpers |
 | `i18n/locales/` | `translations.csv` (source); `*.json` generated/gitignored |
 | `public/` | Static assets (e.g. `privacy-policy.html`, favicons) |
-| `execs/` | Shell helpers (docker build) |
 | `docs/` | Architecture and feature docs for humans/agents |
 | `.data/` | Local Postgres cluster + uploaded pictures (gitignored) |
 | `AGENTS.md` | Agent entrypoint instructions |
@@ -52,6 +52,7 @@ Where things live and where to put new work. Path inventory: `CODE_MAP.md`.
 | Picture upload | `server/api/common/`, `server/routes/images/` |
 | DB pool + bootstrap | `server/utils/db/index.ts` |
 | Row mappers | `server/transformers.ts` |
+| Authz / validation / env | `server/utils/authz.ts`, `validation.ts`, `env.ts` |
 | Session helpers / TG notify | `server/utils/` |
 | Scheduled drain | `server/tasks/` |
 | Side bots | `server/telegram-bots/<bot>/` |
@@ -64,9 +65,8 @@ Prefer `.get.ts` / `.post.ts` suffixes for new handlers.
 |------|-----|
 | `frontend.ts` | UI/domain interfaces (`GameBox`, `Club`, `Gathering`, …) |
 | `database.ts` | `Database` Kysely interface + `Tables` helpers |
-| `auth.ts` / `auth.d.ts` | Session user shape + `#auth-utils` augmentation |
-| `index.d.ts` | Nitro `$Fetch` typing hook |
-| `visit.d.ts` | Legacy `Visit` (unused by app) |
+| `auth.ts` | Session user shape + club/global admin role constants |
+| `creds.d.ts` | Declaration for the optional bots' `creds.json` |
 
 Keep `database.ts` in sync with `db/schema.sql`.
 

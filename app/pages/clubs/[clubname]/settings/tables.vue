@@ -121,12 +121,11 @@ function getDefaultTableValues() {
 
 
 async function getTables() {
-  const { data, error } = await useFetch('/api/db/club-tables', {
+  tables.value = await $fetch<Table[]>('/api/db/club-tables', {
     query: {
       clubid: currentClub.value.id,
-    }
+    },
   });
-  tables.value = data.value;
 }
 getTables();
 
@@ -156,23 +155,20 @@ async function saveTable() {
     return;
   }
 
-  const { data, error } = await useFetch('/api/db/club-tables', {
+  const data = await $fetch<Table[]>('/api/db/club-tables', {
     method: 'POST',
-    query: {
-      clubid: currentClub.value.id,
-    },
     body: {
       id: editingTable.value.id,
       people_max: editingTable.value.peopleMax,
       title: editingTable.value.title,
       description: editingTable.value.description,
       club_id: editingTable.value.clubId,
-    }
+    },
   });
 
-  if (data.value) {
+  if (data.length) {
     tableEditingDialog.value = false;
-    getTables();
+    await getTables();
   }
 }
 

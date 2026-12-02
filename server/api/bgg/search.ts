@@ -1,6 +1,6 @@
-import { apiURL } from "./common";
-import { XMLParser } from "fast-xml-parser";
-import type { GameBoxSearchResult } from "~/types/frontend";
+import { XMLParser } from 'fast-xml-parser';
+import type { GameBoxSearchResult } from '#shared/types/frontend';
+import { apiURL } from './common';
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -8,47 +8,33 @@ const parser = new XMLParser({
 
 function parseGameData(item: any): GameBoxSearchResult {
   return {
-    id: item['@_id'],
-    title: item.name?.["@_value"],
-    year: item.yearpublished?.["@_value"],
-  }
+    id: Number(item['@_id']),
+    title: item.name?.['@_value'],
+    year: Number(item.yearpublished?.['@_value']),
+  };
 }
 
-async function getGameData(searchTexts: String[]): Promise<GameBoxSearchResult[]> {
+function formatResult(data: any): GameBoxSearchResult[] {
+  const items = data.items?.item;
+  if (Array.isArray(items)) {
+    return items.map((item: any) => parseGameData(item));
+  }
+  if (items) {
+    return [parseGameData(items)];
+  }
+  return [];
+}
 
-  let id = null;
-
-  // for (let i = 0; i < searchTexts.length && !id; i++) {
-  //   let res = await $fetch(`${apiURL}/search`, { query: { query: searchTexts[i], exact: 1 } });
-  //   let resParsed = parser.parse(res as string);
-
-  //   // console.log(searchTexts[i], 1, resParsed.items.item);
-  //   if (hasResults(resParsed)) {
-  //     return formatResult(resParsed);
-  //   }
-  // }
-
-  for (let i = 0; i < searchTexts.length && !id; i++) {
-    let res = await $fetch(`${apiURL}/search`, { query: { query: searchTexts[i] } });
-    let ret = parser.parse(res as string);
-
-    // console.log(searchTexts[i], 2, ret.items.item);
-    if (hasResults(ret)) {
-      return formatResult(ret);
+async function getGameData(searchTexts: string[]): Promise<GameBoxSearchResult[]> {
+  for (const searchText of searchTexts) {
+    const res = await $fetch(`${apiURL}/search`, { query: { query: searchText } });
+    const parsed = parser.parse(res as string);
+    if (parsed.items?.item) {
+      return formatResult(parsed);
     }
   }
 
   return [];
-}
-
-function hasResults(data: any): boolean {
-  return data.items.item;
-}
-function formatResult(data: any) {
-  if (data.items.item && Array.isArray(data.items.item)) {
-    return data.items.item.map((item: any) => parseGameData(item));
-  }
-  return [parseGameData(data.items.item)];
 }
 
 export default defineEventHandler(async (event) => {
@@ -56,32 +42,13 @@ export default defineEventHandler(async (event) => {
     const query = getQuery(event);
     const searchTexts: string[] = Array.isArray(query.titles) ? query.titles : [query.titles];
 
-    if (!searchTexts) {
+    if (!searchTexts.length) {
       return { query: 'titles must be a string' };
     }
 
     return { items: await getGameData(searchTexts) };
   } catch (error: unknown) {
-    console.log(String(error));
-    if (error instanceof Error) {
-      return { items: [], error: error.message };
-    }
+    console.error('[bgg/search]', error);
+    return { items: [], error: error instanceof Error ? error.message : 'BGG search failed' };
   }
 });
-
-// search results
-/*
-{
-  '?xml': { '@_version': '1.0', '@_encoding': 'utf-8' },
-  items: {
-    item: {
-      name: [Object],
-      yearpublished: [Object],
-      '@_type': 'boardgame',
-      '@_id': '100901'
-    },
-    '@_total': '1',
-    '@_termsofuse': 'https://boardgamegeek.com/xmlapi/termsofuse'
-  }
-} */
-

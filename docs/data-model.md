@@ -46,9 +46,14 @@ erDiagram
 | `profiles` | App profile (telegram fields, `chat_id`, display name/avatar) |
 | `profiles_club_rights` | `profile_id`, `club_id`, `relation_type` (e.g. `gamemaster`) |
 | `tables` | Physical tables at a club |
-| `telegram_chats` / `telegram_chats_logs` | Bot chat mappings |
+| `telegram_chats` | Bot chat mappings |
 | `telegram_bot_club_bindings` | Side-bot chat → club binding |
 | `user_schedules` / `user_schedules_history` | Named calendars + boolean segment snapshots |
+
+Referential integrity is enforced with foreign keys added in `db/schema.sql`
+(`NOT VALID` for legacy rows). `profiles_club_rights` has a unique index on
+`(profile_id, club_id, relation_type)`; `clubs_info.club_id` and `profiles.chat_id`
+no longer carry incorrect defaults/NOT NULL constraints.
 
 ## Views
 
@@ -56,7 +61,7 @@ erDiagram
 |------|------|
 | `users_raw_data` | `users.id` + `raw_user_meta_data` |
 | `gameboxes_with_club_id` | Gameboxes + array of club ids |
-| `gatherings_with_guests` | Upcoming gatherings joined with guests/profiles/gamebox/owner |
+| `gatherings_with_guests` | Gatherings joined with guests/profiles/gamebox/owner (date filtering is done by queries) |
 
 Views are regular (non-materialized) views; there is no refresh step.
 

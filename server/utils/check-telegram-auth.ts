@@ -1,31 +1,42 @@
-import crypto from 'crypto';
+import crypto from 'node:crypto'
+import { env } from './env'
 
-// TODO: check auth_date to be not more than 6 month ago
+/** Telegram login payloads older than this are rejected (replay protection). */
+const MAX_AUTH_AGE_SECONDS = 24 * 60 * 60
 
 export default function (tgData: TelegramLoginPayload): boolean {
+    const botToken = env.NUXT_BOT_TOKEN
+    if (!botToken) {
+        // Fail closed: an empty token would make the HMAC predictable.
+        return false
+    }
+
+    const id = Number(tgData?.id)
+    const authDate = Number(tgData?.auth_date)
+    const providedHash = typeof tgData?.hash === 'string' ? tgData.hash : ''
+
+    if (!Number.isFinite(id) || id <= 0 || !Number.isFinite(authDate) || !providedHash) {
+        return false
+    }
+
+    if (Math.abs(Date.now() / 1000 - authDate) > MAX_AUTH_AGE_SECONDS) {
+        return false
+    }
+
     const checkString = hashedKeys
-        .filter(key => (tgData as any)[key])
+        .filter(key => (tgData as any)[key] !== undefined && (tgData as any)[key] !== null)
         .map(key => `${key}=${(tgData as any)[key]}`)
-        .join('\n');
-    const botToken = process.env.NUXT_BOT_TOKEN || '';
-    const secretKey = crypto.createHash('sha256').update(botToken).digest();
-    const hash = crypto.createHmac('sha256', secretKey).update(checkString).digest('hex');
-    const checkHash = tgData.hash as string;
+        .join('\n')
+    const secretKey = crypto.createHash('sha256').update(botToken).digest()
+    const hash = crypto.createHmac('sha256', secretKey).update(checkString).digest('hex')
 
+    if (!/^[a-f0-9]{64}$/i.test(providedHash)) {
+        return false
+    }
 
-
-    // debug let it be here
-    // if (true) {
-    //     console.log('botToken', botToken);
-    //     console.log('secretKey', secretKey);
-    //     console.log('');
-    //     console.log('checkString', checkString);
-    //     console.log('hash', hash);
-    //     console.log('');
-    //     console.log('checkHash', checkHash);
-    //     console.log(checkHash === hash);
-    // }
-    return hash === checkHash;
+    const expected = Buffer.from(hash, 'hex')
+    const actual = Buffer.from(providedHash, 'hex')
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual)
 }
 
 // todo: make a single source of truth somehow

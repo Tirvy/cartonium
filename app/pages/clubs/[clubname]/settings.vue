@@ -3,14 +3,17 @@
 </template>
 
 <script lang="ts" setup>
+import type { Club } from '#shared/types/frontend'
 
 definePageMeta({
   middleware: [
-    async function (to, from) {
-      const currentClub: Ref<Club> = useState('club');
-      const { clubPermissions } = useClubPermissions();
+    async function () {
+      const currentClub: Ref<Club | null> = useState('club');
+      const { clubPermissions, ensure } = useClubPermissions();
 
-      if (!clubPermissions.value) {
+      await ensure();
+
+      if (!clubPermissions.value && currentClub.value) {
         return navigateTo('/clubs/' + currentClub.value.urlName + '/gatherings');
       }
     },

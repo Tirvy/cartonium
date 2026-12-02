@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import type { GameBoxSearchResult } from "~/types/frontend.ts";
+import type { GameBoxSearchResult } from "#shared/types/frontend";
 import type { ComponentObjectPropsOptions } from 'vue';
 
 
@@ -61,9 +61,6 @@ function selectVariant(title: string) {
     }
 
     const variant = props.items.find(item => title === getItemName(item));
-    if (!variant) {
-        console.log(title, props.items);
-    }
     emit('update:modelValue', variant);
 }
 

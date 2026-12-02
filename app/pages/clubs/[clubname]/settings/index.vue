@@ -57,7 +57,7 @@
             </v-list>
           </v-card-text>
           <v-card-actions>
-            <v-btn @click="saveChanges">Сохранить изменения</v-btn>
+            <v-btn :loading="saving" @click="saveChanges">Сохранить изменения</v-btn>
           </v-card-actions>
         </v-card>
       </v-sheet>
@@ -66,8 +66,10 @@
 </template>
 
 <script lang="ts" setup>
+import type { Club, ClubSettings } from '#shared/types/frontend'
 
 const currentClub: Ref<Club> = useState('club');
+const saving = ref(false);
 
 const guestCanGatherOwn = ref(currentClub.value.guestCanGatherOwn ?? false);
 const collectionSearchRating = ref(currentClub.value.collectionSearchRating ?? true);
@@ -78,35 +80,34 @@ const reservationPhones = ref(currentClub.value.reservationPhones?.join(', ') ??
 const gatheringWarning = ref(currentClub.value.gatheringWarning ?? '');
 
 async function saveChanges() {
+  saving.value = true;
+  try {
+    const response = await $fetch<ClubSettings>('/api/db/club-settings', {
+      method: 'POST',
+      body: {
+        club_id: currentClub.value.id,
+        reservation_links: reservationLinks.value.split(',').map((s: string) => s.trim()).filter(Boolean),
+        reservation_phones: reservationPhones.value.split(',').map((s: string) => s.replace(/[^\d]/g, '')).filter(Boolean),
+        gathering_warning: gatheringWarning.value,
+        guest_can_gather_own: guestCanGatherOwn.value,
+        themes: currentClub.value.themes,
+        avatar_url: currentClub.value.avatarUrl,
+        collection_search_rating: collectionSearchRating.value,
+        collection_search_players: collectionSearchPlayers.value,
+        collection_search_duration: collectionSearchDuration.value,
+      },
+    });
 
-  const response = await useFetch('/api/db/club-settings', {
-    method: 'POST',
-    query: {
-      clubid: currentClub.value.id,
-    },
-    body: {
-      club_id: currentClub.value.id,
-      reservation_links: reservationLinks.value.split(',').map((s: string) => s.trim()),
-      reservation_phones: reservationPhones.value.split(',').map((s: string) => s.replace(/[^\d]/g,'')),
-      gathering_warning: gatheringWarning.value,
-      guest_can_gather_own: guestCanGatherOwn.value,
-      themes: currentClub.value.themes,
-      avatar_url: currentClub.value.avatarUrl,
-      collection_search_rating: collectionSearchRating.value,
-      collection_search_players: collectionSearchPlayers.value,
-      collection_search_duration: collectionSearchDuration.value,
-    }
-  });
-
-  if (response.data) {
-    currentClub.value.reservationLinks = response.data.value.reservation_links;
-    currentClub.value.reservationPhones = response.data.value.reservation_phones;
-    currentClub.value.gatheringWarning = response.data.value.gathering_warning;
-    currentClub.value.guestCanGatherOwn = response.data.value.guest_can_gather_own;
-    currentClub.value.guestCanReserve = response.data.value.guest_can_reserve;
-    currentClub.value.collectionSearchRating = response.data.value.collection_search_rating;
-    currentClub.value.collectionSearchPlayers = response.data.value.collection_search_players;
-    currentClub.value.collectionSearchDuration = response.data.value.collection_search_duration;
+    currentClub.value.reservationLinks = response.reservationLinks;
+    currentClub.value.reservationPhones = response.reservationPhones;
+    currentClub.value.gatheringWarning = response.gatheringWarning;
+    currentClub.value.guestCanGatherOwn = response.guestCanGatherOwn;
+    currentClub.value.guestCanReserve = response.guestCanReserve;
+    currentClub.value.collectionSearchRating = response.collectionSearchRating;
+    currentClub.value.collectionSearchPlayers = response.collectionSearchPlayers;
+    currentClub.value.collectionSearchDuration = response.collectionSearchDuration;
+  } finally {
+    saving.value = false;
   }
 }
 </script>

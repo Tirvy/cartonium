@@ -1,25 +1,28 @@
-import { getDb } from '#server/utils/db';
+import { z } from 'zod';
+import { requireClubAdmin } from '#server/utils/authz';
+import { getQueryAs, readBodyAs, uuidSchema } from '#server/utils/validation';
+
+const querySchema = z.object({
+  clubid: uuidSchema,
+});
+
+const bodySchema = z.object({
+  gameBoxIds: z.array(z.coerce.number().int().positive()).max(500),
+});
 
 export default defineEventHandler(async (event) => {
-  const query = getQuery(event);
-  const clubId = query.clubid as string;
-  const body = await readBody(event);
-  const gameBoxIds =
-    (body.gameBoxIds as unknown[])
-      ?.map(Number)
-      .filter((id) => Number.isFinite(id) && id > 0) || [];
+  const { clubid } = getQueryAs(event, querySchema);
+  const body = await readBodyAs(event, bodySchema);
+  const { db } = await requireClubAdmin(event, clubid);
 
-  if (!clubId) {
-    throw createError({ statusCode: 400, statusMessage: 'clubId required' });
-  }
+  const gameBoxIds = [...new Set(body.gameBoxIds)];
   if (!gameBoxIds.length) {
     return { ok: true, added: 0 };
   }
 
-  const db = await getDb();
   const data = await db
     .insertInto('clubs_collections')
-    .values(gameBoxIds.map((gameBoxId) => ({ game_box_id: gameBoxId, club_id: clubId })))
+    .values(gameBoxIds.map((gameBoxId) => ({ game_box_id: gameBoxId, club_id: clubid })))
     .onConflict((oc) => oc.columns(['game_box_id', 'club_id']).doNothing())
     .returning('game_box_id')
     .execute();

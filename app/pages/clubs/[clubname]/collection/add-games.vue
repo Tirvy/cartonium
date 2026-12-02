@@ -15,7 +15,7 @@
                 <v-divider />
                 <v-col cols="12" v-if="stepNumber === 2">
                     <pages-add-games-add-existing :items="controlDataFound"
-                        @sendGameboxesToDb="addTheseExisting" />
+                        @send-gameboxes-to-db="addTheseExisting" />
                 </v-col>
                 <v-divider />
 
@@ -27,13 +27,13 @@
                             }}%</strong></v-progress-linear>
                 </v-col>
                 <v-col cols="12" v-if="stepNumber === 3">
-                    <pages-add-games-add-gameboxes :items="controlDataOutOfClub" @getGameBoxData="getGameBoxData"
+                    <pages-add-games-add-gameboxes :items="controlDataOutOfClub" @get-game-box-data="getGameBoxData"
                         :loading="loaders.gettingData" @search="searchAgainSpecific" />
                 </v-col>
                 <v-divider />
 
                 <v-col cols="12" v-if="stepNumber === 4">
-                    <pages-add-games-data-verify :items="saveData" @sendGameboxesToDb="sendGameboxesToDb"
+                    <pages-add-games-data-verify :items="saveData" @send-gameboxes-to-db="sendGameboxesToDb"
                         :loading="loaders.gettingData" />
                 </v-col>
                 <v-divider />
@@ -78,11 +78,22 @@
 </template>
 
 <script setup lang="ts">
-import type { GameBox, GameBoxDataTesera, GameBoxDataBgg, GamedataSource } from '~/types/frontend.js';
-import type { SearchedGameBox, SyncTeseraBggMap, GameboxAddData } from "~/types/frontend.ts";
+import type { GameBox, GameBoxDataTesera, GameBoxDataBgg, GamedataSource, SearchedGameBox, SyncTeseraBggMap, GameboxAddData } from '#shared/types/frontend';
+
 import { ref, computed } from 'vue';
 import type { Ref } from 'vue'
-import { isNumberObject } from 'util/types';
+
+definePageMeta({
+    middleware: [
+        async function () {
+            const { clubPermissions, ensure } = useClubPermissions();
+            await ensure();
+            if (!clubPermissions.value) {
+                return navigateTo('../collection');
+            }
+        },
+    ],
+});
 
 const loaders: Ref<Loaders> = ref({
     gettingData: false
@@ -166,8 +177,6 @@ async function saveGamesList(value: {
             if (value.gameboxesInClub.find(item => item.id === gamebox.id)) {
                 controlItem.indaclub = true;
             }
-        } else {
-            console.log(gamebox, 'not found');
         }
     });
 
@@ -280,7 +289,8 @@ async function searchAgainSpecific(cdata: GameboxAddData, source: GamedataSource
 
 async function getGameBoxData(syncData: SyncTeseraBggMap) {
     const cdataToProgress = controlData.value.filter(item => {
-        return syncData[item.name] && syncData[item.name].selected && (syncData[item.name].gameBgg || syncData[item.name].gameTesera);
+        const state = syncData[item.name];
+        return !!state && state.selected && (state.gameBgg || state.gameTesera);
     });
 
 
@@ -290,7 +300,10 @@ async function getGameBoxData(syncData: SyncTeseraBggMap) {
     cdataToProgress
         .forEach(async (cdataItem: any, index: number) => {
             const gameInfo = syncData[cdataItem.name];
-            let ret = {
+            if (!gameInfo) {
+                return;
+            }
+            const ret = {
                 id: 0,
                 title: "",
                 titles: [] as string[],
@@ -311,7 +324,7 @@ async function getGameBoxData(syncData: SyncTeseraBggMap) {
                 year: undefined,
             };
             if (gameInfo.gameTesera) {
-                let teseraRet: GameBoxDataTesera = await $fetch('/api/tesera/get-gamebox', {
+                const teseraRet: GameBoxDataTesera = await $fetch('/api/tesera/get-gamebox', {
                     query: { alias: gameInfo.gameTesera.alias },
                 });
                 ret.titles.push(teseraRet.title);
@@ -320,12 +333,12 @@ async function getGameBoxData(syncData: SyncTeseraBggMap) {
                 });
             }
             if (gameInfo.gameBgg) {
-                let bggRet: GameBoxDataBgg = await $fetch('/api/bgg/get-gamebox', {
+                const bggRet: GameBoxDataBgg = await $fetch('/api/bgg/get-gamebox', {
                     query: { id: gameInfo.gameBgg.id },
                 });
                 if (!bggRet) {
-                    console.log('bggRet is null', gameInfo.gameBgg);
                     setError([gameInfo.gameBgg, bggRet]);
+                    return;
                 }
                 ret.titles.push(bggRet.title as string);
                 Object.keys(ret).forEach((key) => {
@@ -354,15 +367,18 @@ async function sendGameboxesToDb(gameboxesData: GameBox[]) {
             const titles = gameboxesData.map(item => item.title);
             const gameboxesFound: GameBox[] = await $fetch('/api/db/check-games-exists', { method: 'POST', body: { titles: titles } });
 
-            let toSend = gameboxesData.filter(item => {
+            const toSend = gameboxesData.filter(item => {
                 const found = gameboxesFound.find(gamebox => gamebox.title === item.title);
                 return !found;
             });
 
-            let ret: GameBox[] | unknown = await $fetch('/api/db/gamebox-add', {
-                method: "POST", body: toSend
+            const ret: GameBox[] | unknown = await $fetch('/api/db/gamebox-add', {
+                method: 'POST',
+                body: {
+                    club_id: currentClub.value.id,
+                    gameboxes: toSend,
+                },
             }).catch(error => {
-                console.log(error)
                 setError(error);
                 return [];
             });
@@ -392,7 +408,7 @@ async function sendGameboxesToDb(gameboxesData: GameBox[]) {
 // stuff helper
 
 function hashedListToSorted(toSort: any, sortSource: string[]) {
-    let ret: any[] = [];
+    const ret: any[] = [];
     sortSource.forEach(title => {
         if (toSort[title]) {
             ret.push(toSort[title]);

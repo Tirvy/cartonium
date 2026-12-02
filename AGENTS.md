@@ -18,12 +18,12 @@ Boardgame club platform: organize gatherings (RSVP), manage game collections (Te
 | Server | Nitro API routes, optional Nitro tasks, Telegram bots (`typescript-telegram-bot-api`) |
 | External | BoardGameGeek XML API, Tesera API, Google Sheets (bots) |
 | Package manager | npm (`package-lock.json`) |
-| Tests | none |
+| Checks | ESLint, `vue-tsc` (`npm run typecheck`), Vitest, GitHub Actions |
 
 ## Architecture principles
 
 1. **File-based Nuxt routing** under `app/pages/`; club routes nest under `/clubs/[clubname]/`.
-2. **Server owns DB access** — pages call `$fetch('/api/db/...')`; never query Postgres from the browser. Client only reads the session via `useUserSession()`.
+2. **Server owns DB access and authorization** — pages call `$fetch('/api/db/...')`; never query Postgres from the browser. Client middleware is UX only: every mutating handler must call `requireSessionUser`, `requireClubAdmin`, or `requireGlobalAdmin` from `server/utils/authz.ts`.
 3. **Transform at the boundary** — snake_case DB rows ↔ camelCase UI types in `server/transformers.ts`.
 4. **Shared types** live in `shared/types/frontend.ts` (UI), `shared/types/database.ts` (Kysely DB types), `shared/types/auth.ts` (session user).
 5. **Schema source of truth** is `db/schema.sql`. It is idempotent and applied automatically on startup.
@@ -34,15 +34,17 @@ Boardgame club platform: organize gatherings (RSVP), manage game collections (Te
 
 ```
 app/           pages, components, composables, layouts, middleware, plugins, utils
-server/api/    Nitro handlers (db, bgg, tesera, common, auth)
-server/utils/  db (pool + embedded PG), auth, TG auth, notify, rights
-server/telegram-bots/  optional side bots
+server/api/    Nitro handlers (db, bgg, tesera, common, auth) — validated with zod
+server/utils/  db (pool + embedded PG), auth/authz, validation, env, TG notify
+server/telegram-bots/  optional side bots (shared Google Sheets client)
 shared/types/  frontend + database + auth types
-db/schema.sql  schema source of truth
+db/schema.sql  schema source of truth + idempotent constraints
 scripts/       create-user.mjs (local admin/email users)
+tests/         Vitest unit tests
 i18n/locales/  translations.csv → generated *.json (gitignored)
 docs/          human/AI architecture docs
 CODE_MAP.md    path → role inventory (token-efficient)
+.github/workflows/ci.yml  lint + typecheck + test + build
 ```
 
 ## Coding conventions
@@ -69,9 +71,9 @@ CODE_MAP.md    path → role inventory (token-efficient)
 
 1. Read `CODE_MAP.md` + relevant `docs/features/*.md`.
 2. Schema first: add columns/tables to `db/schema.sql`, then mirror them in `shared/types/database.ts`.
-3. Server: add a `server/api/db/...` handler using `getDb()` from `#server/utils/db`; transform via `server/transformers.ts`.
+3. Server: add a `server/api/db/...` handler using `getDb()` from `#server/utils/db`; transform via `server/transformers.ts`; validate input with `readBodyAs` / `getQueryAs` from `server/utils/validation.ts`.
 4. Client: page under `app/pages/`, reuse components; `$fetch` existing API style.
-5. Permissions: check `profiles_club_rights` / composables (`useClubPermissions`, `useGetGlobalPermissions`) and `app/middleware/auth.global.ts` if the route must be auth-gated.
+5. Permissions: call `requireClubAdmin` / `requireGlobalAdmin` in the handler; on the client use `useClubPermissions` / `useGetGlobalPermissions` and `app/middleware/auth.global.ts` for UX routing.
 6. Update `CODE_MAP.md` and feature doc if the surface area changes.
 
 ## Modifying features
@@ -83,11 +85,12 @@ CODE_MAP.md    path → role inventory (token-efficient)
 
 ## API & data
 
-- Client: `$fetch('/api/db/...')` or `useFetch` (rare). Typing `$fetch<>` is encouraged for new calls.
-- Server: `const db = await getDb()` then Kysely. Use `requireSessionUser(event)` for authenticated handlers.
+- Client: `$fetch('/api/db/...')` or `useFetch` at setup time (never inside click handlers). Typing `$fetch<T>` is encouraged for new calls.
+- Server: `const db = await getDb()` then Kysely. Validate bodies/queries with zod helpers and check authorization with `server/utils/authz.ts`.
+- Env: read server values through `server/utils/env.ts` (zod-validated), not `process.env` directly.
 - Array operators (`@>`, `&&`) need explicit `sql` templates — Kysely flattens array operands into a single parameter.
 - Errors: prefer `createError({ statusCode, statusMessage })`. External BGG/Tesera often return `{ items: [], error }` with HTTP 200 — preserve that pattern.
-- Connection/bootstrap: `server/utils/db/index.ts`. It uses `DATABASE_URL` when reachable, otherwise starts embedded PostgreSQL (UTF-8, port 5433, data in `.data/pg`).
+- Connection/bootstrap: `server/utils/db/index.ts`. It uses `DATABASE_URL` when reachable, otherwise starts embedded PostgreSQL (UTF-8, port 5433, data in `.data/pg`). Schema application takes a Postgres advisory lock; `closeDb()` stops the pool/embedded server on shutdown.
 
 ## Error handling
 
@@ -97,7 +100,9 @@ CODE_MAP.md    path → role inventory (token-efficient)
 
 ## Testing
 
-No test runner. Do not add a full test stack unless asked. Manually verify: `npm run dev`, affected routes, and `npm run build` for production risk.
+Vitest covers small pure helpers (`tests/`). CI runs lint, typecheck, tests, and a
+production build. Manually verify `npm run dev`, affected routes, and
+`npm run build` for production risk.
 
 `npm run format:check` exists but the legacy tree is largely unformatted — do **not** run repo-wide `npm run format` unless asked.
 
@@ -106,7 +111,10 @@ No test runner. Do not add a full test stack unless asked. Manually verify: `npm
 ```bash
 npm install
 cp .env.dist .env   # fill values — see docs/env.md
-npm run dev         # 0.0.0.0:80 (Telegram login needs this port)
+npm run dev         # 127.0.0.1:80 by default (Telegram login)
+npm run lint
+npm run typecheck
+npm run test
 npm run build
 node .output/server/index.mjs
 npm run preview
@@ -123,7 +131,7 @@ The database and schema start automatically with the dev/prod server. Delete `.d
 - Query Postgres from the browser, or advertise DB credentials to the client.
 - Enable extra Telegram bots in `telegram-bots-starter` without explicit request.
 - Commit `.env`, `creds.json`, `.data/`, or generated `i18n/locales/*.json`.
-- Turn on `typescript.typeCheck` in nuxt.config without fixing known type issues.
+- Add writes to a `/api` handler without a server-side auth check.
 - Mass-refactor i18n, gathering UI, or TG auth duplication without approval.
 - Add Pinia or a second CSS framework without approval.
 - Push to remote or force-push unless asked.

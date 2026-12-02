@@ -1,7 +1,9 @@
 import type { PhasesResponse, CompetitionBloodBowl, RosterResponse, TeamBloodBowl } from "./types";
 import dataStorage from './storage';
 
-const leagueName = process.env.NUXT_BOT_BLOODBOWL_LEAGUE || ''
+import { env } from '#server/utils/env'
+
+const leagueName = env.NUXT_BOT_BLOODBOWL_LEAGUE
 
 export async function getCurrentWeekNumber(): Promise<number> {
     const fixturesCached = await dataStorage.getItem<{ data: CompetitionBloodBowl[] }>('fixtures');

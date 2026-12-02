@@ -1,10 +1,14 @@
 import type { H3Event, EventHandlerRequest } from 'h3';
-import type { TelegramNotification } from "~/types/frontend.js";
-// import storeMessage from './store-message';
+import type { TelegramNotification } from "#shared/types/frontend";
 import sendTelegramMessage from "./send-telegram-message";
 
-export default async function telegramNotify(event: H3Event<EventHandlerRequest>, message: TelegramNotification) {
-  // storeMessage(event, message);
-  const result = sendTelegramMessage(message);
-  console.log(result);
+export default async function telegramNotify(
+  _event: H3Event<EventHandlerRequest>,
+  message: TelegramNotification,
+): Promise<void> {
+  try {
+    await sendTelegramMessage(message);
+  } catch (error) {
+    console.error('[telegram-notify] failed to send message', error);
+  }
 }

@@ -186,7 +186,6 @@ const chosenTheme = computed({
     return chosenThemeIsDark.value ? 'dark' : 'light'
   },
   set(value) {
-    console.log(value)
     chosenThemeIsDark.value = value === 'dark';
     colorValues.value = getThemeColors(value);
   }
@@ -201,13 +200,13 @@ function getThemeColors(theme: 'light' | 'dark') {
 
 
 const colorValues = ref(getThemeColors('light'));
-const selectedColorType = ref<themeColor>(colorTypes[0]);
+const selectedColorType = ref<themeColor>(colorTypes[0]!);
 const currentColor = computed({
   get: () => {
     return colorValues.value[selectedColorType.value.value]
   },
   set(value) {
-    colorValues.value[selectedColorType.value.value] = value;
+    colorValues.value[selectedColorType.value.value] = String(value ?? '');
   }
 });
 
@@ -216,15 +215,15 @@ const selectedColorTypeComputed = computed({
     return [selectedColorType.value.value];
   },
   set(value: unknown[]) {
-    if (!value.length) {
-      console.error('whtf?');
-    }
-    selectedColorType.value = colorTypes.find(item => item.value === value[0]) || colorTypes[0];
+    selectedColorType.value = colorTypes.find(item => item.value === value[0]) || colorTypes[0]!;
   }
 })
 
 function useThisTheme() {
   const defaultValueSources = chosenThemeIsDark.value ? themeList.value.themeInitialDark : themeList.value.themeInitialLight;
+  if (!defaultValueSources) {
+    return;
+  }
   themeList.value.tempTheme = {
     dark: chosenThemeIsDark.value,
     colors: {

@@ -22,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import type { GameBox, GameboxAddData } from '~/types/frontend.js';
+import type { GameBox, GameboxAddData } from '#shared/types/frontend';
 
 interface GameboxWithName extends GameBox {
     name: string;

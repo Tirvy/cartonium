@@ -67,33 +67,31 @@
 </template>
 
 <script setup lang="ts">
+import { useDisplay } from 'vuetify'
+import type { AuthUser } from '#shared/types/auth'
+import type { Club } from '#shared/types/frontend'
 
-const redirectPath = useCookie('sb-redirect-path');
-const currentClub: Ref<Club> = useState('club');
-
+const redirectPath = useCookie<string | null>('redirect-path');
+const currentClub: Ref<Club | null> = useState('club');
 
 // locales
 const { locales, locale, setLocale, t } = useI18n();
 
 const lastClub = computed(() => {
-  const path = redirectPath.value || "";
+  const path = redirectPath.value || '';
   const splitted = path.split('/');
-  if (splitted.length > 2) {
-    return splitted[2];
-  }
-  return ''
+  return splitted.length > 2 ? splitted[2] : '';
 });
 
 const route = useRoute();
 const clubName = computed(() => {
-  return route.params.clubname || lastClub.value || 'terra';
+  return (route.params.clubname as string) || lastClub.value || 'terra';
 });
 
-const profileLink = `/clubs/${clubName.value}/profile`;
-const adminLoginLink = `/clubs/${clubName.value}/admin-login`;
-const clubSettings = `/clubs/${clubName.value}/settings`;
+const profileLink = computed(() => `/clubs/${clubName.value}/profile`);
+const clubSettings = computed(() => `/clubs/${clubName.value}/settings`);
 
-const pagesTitles = computed<{[k: string]: string}>(() => {
+const pagesTitles = computed<Record<string, string>>(() => {
   return {
     gatherings: t('nav.gatherings'),
     clubInfo: t('nav.club_info'),
@@ -103,7 +101,15 @@ const pagesTitles = computed<{[k: string]: string}>(() => {
   }
 });
 
-let pages = [
+interface NavigationPage {
+  alias: string;
+  path: string;
+  icon: string;
+  permissions?: boolean;
+  mobile?: boolean;
+}
+
+const pages = computed<NavigationPage[]>(() => [
   {
     alias: 'gatherings',
     path: `/clubs/${clubName.value}/gatherings/table`,
@@ -131,13 +137,19 @@ let pages = [
     path: `/clubs/${clubName.value}/profile`,
     icon: 'mdi-account',
     mobile: false,
-  }
-];
+  },
+]);
 
 const { mobile } = useDisplay();
-const { clubPermissions } = useClubPermissions();
+const { clubPermissions, ensure: ensureClubPermissions } = useClubPermissions();
+const { init: initTheme } = useThemePreference();
+initTheme();
+onMounted(() => {
+  ensureClubPermissions();
+});
+
 const pagesList = computed(() => {
-  return pages.filter(item => {
+  return pages.value.filter(item => {
     if (item.permissions && !clubPermissions.value) return false;
     if (mobile.value && item.mobile === false) return false;
     return true;
@@ -146,24 +158,6 @@ const pagesList = computed(() => {
 
 const showAdminMobileWarning = computed(() => {
   return mobile.value && clubPermissions.value;
-});
-
-
-import { useDisplay, useTheme } from 'vuetify'
-const theme = useTheme()
-const storedThemeCookie = useCookie('theme');
-if (storedThemeCookie.value && theme.themes.value[storedThemeCookie.value]) {
-  theme.global.name.value = storedThemeCookie.value;
-}
-onMounted(() => {
-  if (!storedThemeCookie.value && window.matchMedia) {
-    let newTheme = 'themeInitialLight'
-    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      newTheme = 'themeInitialDark'
-    }
-    theme.global.name.value = newTheme;
-    storedThemeCookie.value = newTheme;
-  }
 });
 
 // club avatar
@@ -176,24 +170,25 @@ const clubAvatar = computed(() => {
 // setting up user avatar
 const { user } = useUserSession();
 
+const currentUser = computed(() => (user.value as unknown as AuthUser | null));
+const metadata = computed(() => currentUser.value?.user_metadata || {});
+
 const initials = computed(() => {
-  let source = user.value?.user_metadata?.full_name || user.value?.user_metadata?.name;
+  const source = metadata.value.full_name || metadata.value.name;
 
   if (source) {
-    return source.split(' ').map((item: string) => item[0].toUpperCase()).join('');
+    return source.split(' ').map((item: string) => item[0]?.toUpperCase()).join('');
   }
 
-  return user.value?.email?.split('@').map(str => str[0]).join('@').toUpperCase();
+  return currentUser.value?.email?.split('@').map(str => str[0]).join('@').toUpperCase();
 })
 
 const avatar = computed(() => {
   return {
-    show: !!user.value,
-    pictureUrl: user.value?.user_metadata?.avatar_url,
-    name: user.value?.user_metadata.first_name,
+    show: !!currentUser.value,
+    pictureUrl: metadata.value.avatar_url,
+    name: metadata.value.first_name,
     initials: initials.value,
   }
 });
-
-
 </script>

@@ -39,7 +39,7 @@
           <v-skeleton-loader type="heading" width="300px" />
         </v-col>
       </v-row>
-      <v-row v-for="n in 4">
+      <v-row v-for="n in 4" :key="n">
         <v-col>
           <pages-gatherings-table-item-skeleton :view="tableView"></pages-gatherings-table-item-skeleton>
         </v-col>
@@ -55,8 +55,8 @@
         <v-col v-else-if="gathwd.gathering">
           <pages-gatherings-table-item :view="tableView" :gathering="gathwd.gathering"
             :loading="loadingId === gathwd.gathering.id"
-            :gatheringComputedValue="gatheringsComputedValues[gathwd.gathering.id]" @showDialogGuests="showDialogGuests"
-            @guestSet="guestSet" @edit="gatheringEdit(gathwd.gathering)"
+            :gathering-computed-value="gatheringsComputedValues[gathwd.gathering.id]!" @show-dialog-guests="showDialogGuests"
+            @guest-set="guestSet" @edit="gatheringEdit(gathwd.gathering)"
             @remove="gatheringRemove(gathwd.gathering)"></pages-gatherings-table-item>
         </v-col>
       </v-row>
@@ -104,7 +104,7 @@ function guestSet(gatheringId: number, number: number) {
 
 // ---- view -----
 onBeforeMount(() => {
-  let stored = localStorage.getItem('gatherings-view');
+  const stored = localStorage.getItem('gatherings-view');
   if (stored && (stored === 'minimal' || stored === 'compact' || stored === 'full')) {
     tableView.value = stored;
   }

@@ -41,7 +41,7 @@ const { user, fetch: refreshSession } = useUserSession();
 const { update: updateUserPermissions } = useClubPermissions();
 
 const redirectPath = useCookie<string | null>('redirect-path');
-const defaultRedirectPath = useDefaultPage().path;
+const defaultRedirectPath = useDefaultPage();
 watchEffect(() => {
   if (user.value) {
     navigateTo(redirectPath.value || defaultRedirectPath);
@@ -69,7 +69,7 @@ async function signInWithEmail() {
       },
     });
     await refreshSession();
-    updateUserPermissions();
+    await updateUserPermissions();
   } catch (error: any) {
     snackbar.value.text = error?.data?.statusMessage || error?.message || 'Login failed';
     snackbar.value.show = true;

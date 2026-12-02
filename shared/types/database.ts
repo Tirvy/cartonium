@@ -49,7 +49,7 @@ export interface ClubsCollectionsTable {
 }
 
 export interface ClubsInfoTable {
-  club_id: Generated<string>;
+  club_id: string;
   created_at: Generated<Date>;
   text_html: string;
   text_delta: Generated<Json>;
@@ -97,7 +97,7 @@ export interface ProfilesTable {
   avatar_url: string | null;
   telegram_username: string | null;
   bot_name: Generated<string>;
-  chat_id: number;
+  chat_id: number | null;
 }
 
 export interface ProfilesClubRightsTable {
@@ -121,12 +121,6 @@ export interface TelegramChatsTable {
   created_at: Generated<Date>;
   user_id: string;
   bot_name: string;
-  chat_id: number;
-}
-
-export interface TelegramChatsLogsTable {
-  admin_name: string;
-  bot_token: string;
   chat_id: number;
 }
 
@@ -202,7 +196,7 @@ export interface GatheringsWithGuestsView {
   telegram_username: string | null;
   full_name: string | null;
   avatar_url: string | null;
-  gamebox: GameboxesTable | null;
+  gamebox: Selectable<GameboxesTable> | null;
   owneruser: { id: string; metadata: Record<string, any> } | null;
 }
 
@@ -219,7 +213,6 @@ export interface Database {
   profiles_club_rights: ProfilesClubRightsTable;
   tables: TablesTable;
   telegram_chats: TelegramChatsTable;
-  telegram_chats_logs: TelegramChatsLogsTable;
   telegram_bot_club_bindings: TelegramBotClubBindingsTable;
   user_schedules: UserSchedulesTable;
   user_schedules_history: UserSchedulesHistoryTable;

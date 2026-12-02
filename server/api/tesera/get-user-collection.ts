@@ -5,9 +5,8 @@ import { apiURL } from "./common";
 export default defineEventHandler(async (event) => {
   try {
     const query = getQuery(event);
-    const username: string = query.username as string;
-    const checkedUser = username.trim();
-    if (!checkedUser) {
+    const username = String(query.username || '').trim();
+    if (!username) {
       return { result: { error: 'user must be a string' } };
     }
 
@@ -17,6 +16,6 @@ export default defineEventHandler(async (event) => {
     if (error instanceof Error) {
       return { result: [], error: error.message };
     }
-    console.log(String(error));
+    console.error('[tesera/get-user-collection]', error);
   }
 });

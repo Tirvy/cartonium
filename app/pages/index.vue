@@ -148,19 +148,14 @@
     <v-footer class="bg-grey">
       <v-row>
         <v-col class="d-flex">
-          © Cartonis 2025
+          © Cartonis 2026
         </v-col>
         <v-spacer></v-spacer>
         <v-col>
           <v-row>
             <v-col>
-              <nuxt-link to="/privacy-policy">
+              <nuxt-link to="/privacy-policy.html">
                 {{ $t('footer.privacy_policy') }}
-              </nuxt-link>
-            </v-col>
-            <v-col>
-              <nuxt-link to="/terms-of-service">
-                {{ $t('footer.terms_of_service') }}
               </nuxt-link>
             </v-col>
           </v-row>

@@ -211,10 +211,24 @@ export interface Club {
     id: string;
     title: string;
     urlName: string;
-    themes: any;
+    themes: Record<string, unknown>;
     avatarUrl: string;
     guestCanGatherOwn: boolean;
     guestCanReserve: boolean;
+}
+
+export interface ClubSettings {
+    clubId: string;
+    themes: Record<string, unknown>;
+    avatarUrl: string;
+    guestCanGatherOwn: boolean;
+    guestCanReserve: boolean;
+    collectionSearchRating: boolean;
+    collectionSearchDuration: boolean;
+    collectionSearchPlayers: boolean;
+    reservationLinks: string[];
+    reservationPhones: string[];
+    gatheringWarning: string;
 }
 
 export interface ClubCollection {
@@ -226,6 +240,7 @@ export interface ClubCollection {
 export interface ClubInfo {
     clubId: string;
     textHtml: string;
+    textDelta: Record<string, unknown>;
 }
 
 export interface Gathering {

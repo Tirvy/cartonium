@@ -6,7 +6,7 @@
 
 <script lang="ts" setup>
 import { abortNavigation } from 'nuxt/app';
-import type { Club } from '~/types/frontend';
+import type { Club } from '#shared/types/frontend';
 
 
 
@@ -34,6 +34,8 @@ definePageMeta({
         const newClubData = await clubDataUpdate(clubname);
         currentClub.value = newClubData;
       }
+
+      await useClubPermissions().ensure();
     },
     function (to, from) {
       if (to.name === 'club-root') {
@@ -43,7 +45,7 @@ definePageMeta({
   ],
 });
 
-const currentClub: Ref<Club> = useState('club');
+const currentClub: Ref<Club | null> = useState('club');
 
 const head = useHead({
   link: [

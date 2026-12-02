@@ -16,7 +16,7 @@
           </v-col>
         </v-row>
         <template v-if="getSchedulesStatus === 'pending'">
-          <v-row v-for="n in 4">
+          <v-row v-for="n in 4" :key="n">
             <v-col>
               <v-skeleton-loader type="heading,sentences" />
             </v-col>

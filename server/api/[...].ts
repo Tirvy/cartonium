@@ -1,3 +1,6 @@
-export default defineEventHandler(async (event) => {
-  return 'Hello Nitro'
+export default defineEventHandler(() => {
+  throw createError({
+    statusCode: 404,
+    statusMessage: 'API route not found',
+  })
 })

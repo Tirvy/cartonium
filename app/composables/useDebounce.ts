@@ -1,8 +1,13 @@
-export const useDebounce = (func: Function, timeout: number) => {
-  let timeoutId: any;
+export const useDebounce = <T extends (...args: any[]) => unknown>(
+  func: T,
+  timeout: number,
+) => {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-  return (...args: any[]) => {
-    clearTimeout(timeoutId);
+  return (...args: Parameters<T>) => {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
     timeoutId = setTimeout(() => {
       func(...args);
     }, timeout);

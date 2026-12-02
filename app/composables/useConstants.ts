@@ -16,11 +16,15 @@ const columns = [
   'playtimeMin',
   'ratingBgg',
   'ratingTesera',
-  'year'
-];
+  'year',
+] as const;
 
-const constants: {[key: string]: any} = { columns };
+export type GameBoxColumn = typeof columns[number];
 
-export const useConstants = (key: string): any => {
-  return constants[key];
+const constants = {
+  columns: [...columns],
+} satisfies Record<string, GameBoxColumn[]>;
+
+export function useConstants(key: 'columns'): GameBoxColumn[] {
+  return [...constants[key]];
 }

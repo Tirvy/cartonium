@@ -1,47 +1,42 @@
-import type { Kysely } from 'kysely';
-import type { Database } from '#shared/types/database';
+import { z } from 'zod';
 import { getDb } from '#server/utils/db';
 import { gatheringFromDb } from '#server/transformers';
 import { requireSessionUser } from '#server/utils/auth';
+import {
+  assertGameboxExists,
+  assertTableBelongsToClub,
+  canCreateGathering,
+  isClubAdmin,
+} from '#server/utils/authz';
+import { positiveIdSchema, readBodyAs, uuidSchema } from '#server/utils/validation';
 
-async function canManageClub(db: Kysely<Database>, userId: string, clubId: string): Promise<boolean> {
-  const right = await db
-    .selectFrom('profiles_club_rights')
-    .select('id')
-    .where('profile_id', '=', userId)
-    .where('club_id', '=', clubId)
-    .where('relation_type', '=', 'gamemaster')
-    .executeTakeFirst();
-  return !!right;
-}
+const dateString = z.string().refine((value) => !Number.isNaN(Date.parse(value)), {
+  message: 'Invalid date',
+});
+
+const gatheringSchema = z.object({
+  id: positiveIdSchema.optional(),
+  club_id: uuidSchema,
+  start_date: dateString.nullable().optional(),
+  gamebox_id: z.coerce.number().int().positive().nullable().optional(),
+  comment_owner: z.string().max(5000).optional(),
+  guests_max: z.coerce.number().int().min(1).max(1000),
+  table_id: z.coerce.number().int().positive().nullable().optional(),
+  comment_club: z.string().max(5000).optional(),
+  own_name: z.string().max(200).nullable().optional(),
+  with_host: z.coerce.number().int().min(0).max(1000).optional(),
+});
 
 export default defineEventHandler(async (event) => {
   const user = await requireSessionUser(event);
-  const body = await readBody(event);
+  const body = await readBodyAs(event, gatheringSchema);
   const db = await getDb();
-
-  if (!body?.club_id) {
-    throw createError({ statusCode: 400, statusMessage: 'club_id is required' });
-  }
-
-  const values = {
-    club_id: body.club_id as string,
-    start_date: body.start_date ? new Date(body.start_date) : null,
-    gamebox_id: body.gamebox_id != null ? Number(body.gamebox_id) : null,
-    comment_owner: body.comment_owner ?? '',
-    guests_max: Number(body.guests_max) || 0,
-    table_id: body.table_id != null ? Number(body.table_id) : null,
-    comment_club: body.comment_club ?? '',
-    own_name: body.own_name ?? null,
-  };
-
-  let row;
 
   if (body.id) {
     const existing = await db
       .selectFrom('gatherings')
       .selectAll()
-      .where('id', '=', Number(body.id))
+      .where('id', '=', body.id)
       .executeTakeFirst();
 
     if (!existing) {
@@ -49,27 +44,78 @@ export default defineEventHandler(async (event) => {
     }
 
     const allowed =
-      existing.owner_id === user.id || (await canManageClub(db, user.id, existing.club_id));
+      existing.owner_id === user.id || (await isClubAdmin(db, user.id, existing.club_id));
     if (!allowed) {
       throw createError({ statusCode: 403, statusMessage: 'Not allowed to edit this gathering' });
     }
 
-    row = await db
+    if (body.table_id != null) {
+      await assertTableBelongsToClub(db, body.table_id, existing.club_id);
+    }
+    if (body.gamebox_id != null) {
+      await assertGameboxExists(db, body.gamebox_id);
+    }
+
+    const updated = await db
       .updateTable('gatherings')
-      .set(values)
-      .where('id', '=', Number(body.id))
+      .set({
+        start_date: body.start_date ? new Date(body.start_date) : null,
+        gamebox_id: body.gamebox_id ?? null,
+        comment_owner: body.comment_owner ?? '',
+        guests_max: body.guests_max,
+        table_id: body.table_id ?? null,
+        comment_club: body.comment_club ?? '',
+        own_name: body.own_name ?? null,
+      })
+      .where('id', '=', body.id)
       .returningAll()
       .executeTakeFirstOrThrow();
-  } else {
-    row = await db
-      .insertInto('gatherings')
-      .values({ ...values, owner_id: user.id })
-      .returningAll()
-      .executeTakeFirstOrThrow();
+
+    return gatheringFromDb(updated);
   }
 
-  if (row.owner_id === user.id) {
-    const guestsNumber = (Number(body.with_host) || 0) + 1;
+  const club = await db
+    .selectFrom('clubs')
+    .select('id')
+    .where('id', '=', body.club_id)
+    .executeTakeFirst();
+
+  if (!club) {
+    throw createError({ statusCode: 404, statusMessage: 'Club not found' });
+  }
+
+  if (!(await canCreateGathering(db, user.id, body.club_id))) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'This club does not allow guests to create gatherings',
+    });
+  }
+
+  if (body.table_id != null) {
+    await assertTableBelongsToClub(db, body.table_id, body.club_id);
+  }
+  if (body.gamebox_id != null) {
+    await assertGameboxExists(db, body.gamebox_id);
+  }
+
+  const row = await db
+    .insertInto('gatherings')
+    .values({
+      club_id: body.club_id,
+      start_date: body.start_date ? new Date(body.start_date) : null,
+      gamebox_id: body.gamebox_id ?? null,
+      comment_owner: body.comment_owner ?? '',
+      guests_max: body.guests_max,
+      table_id: body.table_id ?? null,
+      comment_club: body.comment_club ?? '',
+      own_name: body.own_name ?? null,
+      owner_id: user.id,
+    })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+
+  const guestsNumber = (body.with_host ?? 0) + 1;
+  if (guestsNumber <= body.guests_max) {
     await db
       .insertInto('gatherings_guests')
       .values({
@@ -77,7 +123,9 @@ export default defineEventHandler(async (event) => {
         user_id: user.id,
         guests_number: guestsNumber,
       })
-      .onConflict((oc) => oc.columns(['gathering_id', 'user_id']).doUpdateSet({ guests_number: guestsNumber }))
+      .onConflict((oc) =>
+        oc.columns(['gathering_id', 'user_id']).doUpdateSet({ guests_number: guestsNumber }),
+      )
       .execute();
   }
 

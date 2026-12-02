@@ -1,6 +1,23 @@
 # AI maintainability notes
 
-No large refactors were applied. Prioritized recommendations for future approved work.
+Remaining recommendations for future work. The authz/type-safety/tooling pass
+below is already implemented.
+
+## Implemented in the authz / type-safety pass
+
+| Area | Change |
+|------|--------|
+| Server authorization | `server/utils/authz.ts`; all mutating routes now require session/club/global admin rights |
+| Input validation | Zod helpers in `server/utils/validation.ts` used by mutating routes |
+| Telegram auth | `auth_date` freshness check, `timingSafeEqual`, fail-closed token, no payload logging |
+| Login | Async scrypt + in-memory rate limiting |
+| Stored XSS | Club HTML is sanitized with DOMPurify before storage |
+| Telegram messages | MarkdownV2 escaping + awaited sends |
+| Permissions state | `useClubPermissions.ensure()` loads rights per user+club (Telegram login included) |
+| Type safety | `#shared/types/frontend` imports, `typeCheck: true`, 0 `vue-tsc` errors |
+| Tooling | ESLint, Vitest, `typecheck` script, GitHub Actions CI |
+| Data integrity | FKs/checks/unique indexes; advisory-locked schema apply; `closeDb()` shutdown hook |
+| Cleanup | Removed obsolete deployment files, dead stubs, global `$fetch` override, BGG XML dump comments |
 
 ## Done during the local-DB migration
 
@@ -12,47 +29,34 @@ No large refactors were applied. Prioritized recommendations for future approved
 | `@nuxtjs/supabase` auth/session/redirects | `nuxt-auth-utils` + `app/middleware/auth.global.ts` |
 | Supabase Storage | Nitro `useStorage` fs driver + `/images/*` routes |
 
-## P0 — High impact / confusion risk
+## Remaining — high impact
 
 | Issue | Refs | Benefit |
 |-------|------|---------|
-| Gathering card mega-component | `app/components/pages/gatherings/table-item.vue` (~430+ lines, 5 near-copy templates) | Safer UI changes; less merge pain |
-| Soft vs hard API errors | BGG/Tesera return `{error}` HTTP 200; DB routes use `createError`; schedules `throw 'upN'` | Predictable client error handling |
-| Kysely array operators | `@>` / `&&` flatten arrays into one parameter; use `sql` templates | Avoid malformed-array errors |
-| Schema/types drift | `db/schema.sql` vs `shared/types/database.ts` are maintained by hand | Add a check or generate types if schema grows |
+| Gathering card mega-component | `app/components/pages/gatherings/table-item.vue` (~330 lines, 3 view templates; actions menu extracted) | Safer UI changes; less merge pain |
+| Soft vs hard API errors | BGG/Tesera intentionally return `{error}` HTTP 200; bots still have a few string throws | Predictable client error handling |
+| Schema/types drift | `db/schema.sql` vs `shared/types/database.ts` are maintained by hand | Add a codegen/check once the schema stabilizes |
 
-## P1 — Type safety & contracts
-
-| Issue | Refs | Benefit |
-|-------|------|---------|
-| `typescript.typeCheck: false` | `nuxt.config.ts` | Catch regressions once legacy errors are fixed |
-| Untyped `$fetch` / `any` | pages + `transformers.ts`, `bgg/get-gamebox.ts` | Safer refactors |
-| Mixed import suffixes | `~/types/frontend` vs `.js` vs `#shared` | Consistent resolution for agents |
-| `useConstants` / `useDebounce` weakly typed | `app/composables/*` | Clear contracts |
-
-## P2 — Structure & consistency
+## Remaining — type safety & structure
 
 | Issue | Refs | Benefit |
 |-------|------|---------|
-| API file naming inconsistent | some `.get.ts`/`.post.ts`, some bare (`schedule-list.ts`, `gatherings-set-guest.ts`) | Clearer Nitro method routing |
+| Untyped `$fetch` / `any` | older pages, BGG parser internals | Safer refactors over time |
 | Guest list logic duplicated | `table.vue` vs `table-admin.vue` | One fetch/join pipeline |
-| Google Sheets client copied | luba vs blood-bowl `api-google-sheets.ts` | Shared auth helper for bots |
 | Hardcoded Russian vs `$t` | many gathering/settings forms | Real i18n coverage |
-| Dead/stub UI | `schedules/compare.vue`, empty `gamebox-adder` add | Less false leads for agents |
-| Commented XML dump in BGG parser | `server/api/bgg/get-gamebox.ts` (~500 lines) | Faster navigation |
+| Kysely array operators | `@>` / `&&` need explicit `sql` templates | Avoid malformed-array errors |
 
-## P3 — Tooling (optional)
+## Remaining — tooling
 
 | Issue | Notes |
 |-------|-------|
-| No ESLint | Prettier-only today; add `@nuxt/eslint` only with team buy-in |
-| No tests | Start with API contract tests for transformers + `gatherings-set-guest` if a suite is desired |
-| Prettier not applied repo-wide | `npm run format:check` reports many pre-existing style diffs; do not mass-format unless approved |
-| `public/privacy-policy.html` | Malformed closing `</p>` — ignored by Prettier; fix HTML separately |
+| Prettier not applied repo-wide | `npm run format:check` still reports legacy style diffs; do not mass-format unless approved |
+| Test coverage is thin | Vitest currently covers pure helpers only; add transformer/API contract tests as time allows |
+| Type generation | `shared/types/database.ts` can be generated with codegen once naming is standardized |
 
-## Safe micro-improvements (need approval per item)
+## Safe micro-improvements
 
-1. Replace schedule `throw 'upN'` with `createError` when editing those files.
-2. Add `$fetch<Type>` on new/changed client calls only.
-3. Trim obsolete commented blocks in `bgg/get-gamebox.ts` when touching BGG.
-4. Generate `shared/types/database.ts` from `db/schema.sql` (e.g. `kysely-codegen`) once the schema stabilizes.
+1. Replace remaining string throws in bots with `Error`/`createError`.
+2. Add `$fetch<T>` on changed client calls only.
+3. Extract shared gathering guest logic when touching `table.vue` / `table-admin.vue`.
+4. Generate `shared/types/database.ts` from `db/schema.sql` if the schema grows further.

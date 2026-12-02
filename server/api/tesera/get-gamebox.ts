@@ -1,12 +1,12 @@
 import { apiURL } from "./common";
-import type { GameBoxDataTesera } from '~/types/frontend'
+import type { GameBoxDataTesera } from '#shared/types/frontend'
 
 
 
 export default defineEventHandler(async (event): Promise<GameBoxDataTesera | null> => {
   try {
     const query = getQuery(event);
-    const alias: string = (query.alias as string).trim();
+    const alias = String(query.alias || '').trim();
     if (!alias) {
       return null;
     }
@@ -33,7 +33,7 @@ export default defineEventHandler(async (event): Promise<GameBoxDataTesera | nul
     if (error instanceof Error) {
       return null;
     }
-    console.log(String(error));
+    console.error('[tesera/get-gamebox]', error);
   }
   return null;
 });

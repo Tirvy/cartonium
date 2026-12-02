@@ -9,20 +9,21 @@ const timeout = (ms: number) => new Promise(res => setTimeout(res, ms))
 export default defineEventHandler(async (event) => {
   try {
     const query = getQuery(event);
-    const username: string = query.username as string;
-    const checkedUser = username.trim();
-    if (!checkedUser) {
+    const username = String(query.username || '').trim();
+    if (!username) {
       return { result: { error: 'user must be a string' } };
     }
-    return fetchCollectionFromBGG(username);
+    return fetchCollectionFromBGG(username, 0);
 
-    async function fetchCollectionFromBGG(username: string) {
+    async function fetchCollectionFromBGG(username: string, attempt: number): Promise<unknown> {
+      if (attempt >= 5) {
+        throw new Error('BGG collection is still being generated; try again later');
+      }
       const res: string = await $fetch(`${apiURL}/collection`, { query: { username, stats: 1 } });
       const ret = parser.parse(res);
-      // todo: add max requests count
       if (ret.message) {
         await timeout(2000);
-        return fetchCollectionFromBGG(username);
+        return fetchCollectionFromBGG(username, attempt + 1);
       }
       // console.log(res, '---------was the message\n\n');
 
@@ -31,7 +32,7 @@ export default defineEventHandler(async (event) => {
     }
 
   } catch (error: unknown) {
-    console.log(String(error));
+    console.error('[bgg/get-user-collection]', error);
     if (error instanceof Error) {
       return { result: [], error: error.message };
     }

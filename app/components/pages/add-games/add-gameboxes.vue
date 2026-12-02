@@ -37,7 +37,7 @@
                 <tbody>
                     <tr v-for="gameInfo in props.items" :key="gameInfo.name">
                         <td class="checkbox-cell">
-                            <v-checkbox v-model="localData[gameInfo.name].selected"></v-checkbox>
+                            <v-checkbox v-model="stateFor(gameInfo.name).selected"></v-checkbox>
                         </td>
                         <td class="name-column">
                             <div style="max-width: 250px">
@@ -57,12 +57,12 @@
                         </td>
                         <td class="cell-game-thing">
                             <pages-add-games-table-item :items="gameInfo.gameTeseraVariants" :source="'tesera'"
-                                v-model="localData[gameInfo.name].gameTesera" :loading="props.loading">
+                                v-model="stateFor(gameInfo.name).gameTesera" :loading="props.loading">
                             </pages-add-games-table-item>
                         </td>
                         <td class="cell-game-thing">
                             <pages-add-games-table-item :items="gameInfo.gameBggVariants" :source="'bgg'"
-                                v-model="localData[gameInfo.name].gameBgg" :loading="props.loading">
+                                v-model="stateFor(gameInfo.name).gameBgg" :loading="props.loading">
                             </pages-add-games-table-item>
                         </td>
                     </tr>
@@ -82,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-import type { GameboxAddData, SyncTeseraBggMap } from "~/types/frontend";
+import type { GameboxAddData, SyncTeseraBggMap } from "#shared/types/frontend";
 
 const props = defineProps({
     items: {
@@ -143,7 +143,7 @@ const dataSources = ref([
         alias: 'error',
     }
 ]);
-const tableSourceChosen = ref(dataSources.value[0]);
+const tableSourceChosen = ref(dataSources.value[0] ?? { title: 'Все', alias: 'all' });
 
 const gamesListFormattedFilteredHashed: any = computed(() => {
     return {
@@ -154,8 +154,17 @@ const gamesListFormattedFilteredHashed: any = computed(() => {
 })
 
 const gamesListFormattedFiltered = computed(() => {
-    return gamesListFormattedFilteredHashed.value[tableSourceChosen.value.alias];
+    return gamesListFormattedFilteredHashed.value[tableSourceChosen.value?.alias || 'all'] ?? [];
 })
+
+function stateFor(name: string) {
+    localData.value[name] ||= {
+        selected: false,
+        gameTesera: null,
+        gameBgg: null,
+    };
+    return localData.value[name]!;
+}
 </script>
 
 <style scoped>

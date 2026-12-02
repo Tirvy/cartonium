@@ -1,16 +1,23 @@
+import type { AuthUser } from '#shared/types/auth'
+import type { GatheringGuest } from '#shared/types/frontend'
+
 export const useCurrentUserAsGuest = (): GatheringGuest => {
-  const { user } = useUserSession();
+  const { user } = useUserSession()
   if (!user.value) {
-    throw 'omagad no user and useCurrentUserAsGuest';
+    throw new Error('useCurrentUserAsGuest requires an authenticated user')
   }
-  const userDataSource = user.value.user_metadata;
+
+  const currentUser = user.value as unknown as AuthUser
+  const metadata = currentUser.user_metadata || {}
+  const telegramUsername = metadata.telegram_username
+
   return {
-    title: userDataSource.first_name,
-    imageUrl: userDataSource.picture,
+    title: metadata.first_name || metadata.full_name || metadata.name || 'Guest',
+    imageUrl: metadata.picture || metadata.avatar_url || '',
     messageUrl: '',
     totalGuests: 0,
-    id: user.value.id,
-    telegramLink: `tg://resolve?domain=${userDataSource.telegram_username}`,
-    telegramUsername: userDataSource.telegramUsername,
+    id: currentUser.id,
+    telegramLink: telegramUsername ? `tg://resolve?domain=${telegramUsername}` : '',
+    telegramUsername,
   }
 }

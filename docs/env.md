@@ -9,6 +9,7 @@ Copy `.env.dist` → `.env` and fill values. Never commit `.env` or `creds.json`
 | `NUXT_SESSION_PASSWORD` | Seals `nuxt-auth-utils` session cookies (32+ chars). `npm run dev` has a dev fallback. |
 | `NUXT_BOT_TOKEN` | Telegram bot token for Login Widget HMAC + `botPublic` |
 | `NUXT_PUBLIC_BOT_LOGIN` | Telegram bot username used by the login widget |
+| `NUXT_PUBLIC_DEFAULT_CLUB` | Club url name used for the post-login redirect (default `terra`) |
 
 ## Local PostgreSQL
 
@@ -35,27 +36,33 @@ The embedded cluster is initialized as UTF-8. Delete `.data/pg` to reset it.
 
 Both are gitignored and served by Nitro routes under `/images/`.
 
-## Optional / bots / Docker
+## Optional / bots
 
 | Variable | Purpose |
 |----------|---------|
-| `NUXT_BOT_LOGER_TOKEN` | Logger bot (Docker ARG; `telegram-bots.ts`) |
+| `NUXT_TELEGRAM_TECH_CHAT_ID` | Optional chat for Telegram login success/failure notices |
+| `NUXT_BOT_LOGER_TOKEN` | Logger bot (`telegram-bots.ts`) |
 | `NUXT_BOT_BLOODBOWL_TOKEN` | Blood Bowl bot |
 | `NUXT_BOT_BLOODBOWL_SPREADSHEET` | Sheet id for BB data |
 | `NUXT_BOT_BLOODBOWL_LEAGUE` | Tourplay league id |
+| `NUXT_BOT_BLOODBOWL_SUPPORT_ID` | Blood Bowl support chat id |
 | `NUXT_BOT_LUBA_TOKEN` | Luba quiz bot |
 | `NUXT_BOT_LUBA_SPREADSHEET` | Luba questions sheet |
 | `NUXT_BOT_FLOODREADER_TOKEN` | Flood-reader bot (if enabled) |
 | `NUXT_BOT_SCHEDULE_TOKEN` | Club-schedule bot (`/start`, `/schedule`) |
-| `GOOGLE_CREDS_URL` | Docker build fetches Google creds |
-| `NITRO_PORT` / `PORT` | Container listen port |
+
+The optional bots also need a gitignored `creds.json` service-account key for
+Google Sheets.
 
 ## Validation
 
-No runtime schema validator (e.g. zod) is wired today. Missing TG secrets break login; a missing `NUXT_SESSION_PASSWORD` breaks sessions in production. Add validation only if explicitly requested.
+Server env is parsed with zod in `server/utils/env.ts`. Request bodies and
+queries are validated with zod via `server/utils/validation.ts`. Missing
+`NUXT_BOT_TOKEN` makes Telegram login fail closed; a missing
+`NUXT_SESSION_PASSWORD` breaks sessions in production.
 
 ## Local notes
 
-- Dev server: `host: 0.0.0.0`, **port 80** (Telegram login).
+- Dev server: `127.0.0.1:80` by default; override with `NUXT_DEV_HOST` / `NUXT_DEV_PORT`.
 - `$development` disables the session cookie `Secure` flag and provides a dev session password, so `http://localhost` and LAN dev work.
 - Production over plain HTTP needs `NUXT_SESSION_COOKIE_SECURE=false`; prefer HTTPS.

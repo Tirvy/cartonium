@@ -13,6 +13,7 @@
 </template>
 
 <script setup lang="ts">
+import type { Club, ClubInfo } from '#shared/types/frontend'
 const route = useRoute();
 const clubName = route.params.clubname;
 const editPath = `/clubs/${clubName}/information/edit`;
@@ -22,13 +23,16 @@ const currentClub: Ref<Club> = useState('club');
 const { clubPermissions } = useClubPermissions();
 
 async function getInfo() {
-    // todo make fine handling
-    const data: { text_html: string } = await $fetch('/api/db/club-info', {
-        query: {
-            clubid: currentClub.value.id
-        }
-    });
-    infoData.value = data.text_html;
+    try {
+        const data = await $fetch<ClubInfo>('/api/db/club-info', {
+            query: {
+                clubid: currentClub.value.id
+            }
+        });
+        infoData.value = data.textHtml;
+    } catch {
+        infoData.value = '';
+    }
 }
-getInfo();
+await getInfo();
 </script>

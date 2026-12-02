@@ -4,18 +4,13 @@
       <template v-if="user">
         <v-row>
           <v-col>
-            <v-btn to="./profile/schedules/list" variant="plain" v-bind:append-icon="'mdi-arrow-right-thin'">
+            <v-btn to="./profile/schedules/list" variant="plain" :append-icon="'mdi-arrow-right-thin'">
               График свободного времени</v-btn>
           </v-col>
         </v-row>
         <v-row>
           <v-col>
             <v-switch v-model="isDarkTheme" label="Включить ночную тему"></v-switch>
-          </v-col>
-        </v-row>
-        <v-row v-if="false">
-          <v-col>
-            <v-switch v-model="forcePermissionsAdmin" color="primary" label="force admin"></v-switch>
           </v-col>
         </v-row>
         <v-row>
@@ -45,26 +40,23 @@
   </v-main>
 </template>
 
-<script setup>
+<script setup lang="ts">
 const { user, clear } = useUserSession()
 const { update: updateUserPermissions } = useClubPermissions();
 
 const logout = async () => {
   await clear();
-  updateUserPermissions();
+  await updateUserPermissions();
 }
 
-import { useTheme } from 'vuetify'
-const theme = useTheme()
+const { isDark, setDark } = useThemePreference()
 
 const isDarkTheme = computed({
   get() {
-    return theme.global.current.value.dark
+    return isDark.value
   },
-  set(value) {
-    const newTheme = !value ? 'themeInitialLight' : 'themeInitialDark'
-    theme.global.name.value = newTheme;
-    localStorage.setItem('theme', newTheme);
+  set(value: boolean) {
+    setDark(value)
   }
 })
 </script>

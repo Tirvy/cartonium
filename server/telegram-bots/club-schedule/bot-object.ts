@@ -1,6 +1,7 @@
 import { TelegramBot } from 'typescript-telegram-bot-api';
+import { env } from '#server/utils/env';
 
-const botClubScheduleToken = process.env.NUXT_BOT_SCHEDULE_TOKEN || '';
+const botClubScheduleToken = env.NUXT_BOT_SCHEDULE_TOKEN;
 let botClubSchedule = undefined as TelegramBot | undefined;
 if (botClubScheduleToken) {
   botClubSchedule = new TelegramBot({ botToken: botClubScheduleToken });

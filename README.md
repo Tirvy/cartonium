@@ -27,6 +27,27 @@ is unreachable the app logs a warning and falls back to the embedded database.
 
 Reset the local database by deleting `.data/pg` while the server is stopped.
 
+### Database access
+
+While the dev or production server is running, the embedded PostgreSQL instance
+is reachable from the same machine:
+
+| Setting | Value |
+|---------|-------|
+| Host | `localhost` |
+| Port | `5433` |
+| Database | `cartonium` |
+| User | `postgres` |
+| Password | `postgres` |
+
+Use any PostgreSQL client (DBeaver, HeidiSQL, pgAdmin, TablePlus, or a VS Code
+database extension). The embedded server stops when the app stops, so start the
+app first. If `DATABASE_URL` is set and reachable, connect to that database
+instead—these defaults only apply to the embedded instance.
+
+The app has no general database browser. Domain-specific admin screens live at
+`/admin/gameboxes` and `/admin/gameboxes-pictures`.
+
 Create an email/password user (for admin access or local testing):
 
 ```bash
@@ -35,11 +56,15 @@ npm run db:create-user -- --email admin@example.com --password secret --name "Ad
 
 ## Development Server
 
-Start the development server on `http://localhost:80` (`nuxt.config.ts` binds port 80 for Telegram Login; use admin privileges on Windows if needed):
+Start the development server on `http://localhost:80` (port 80 is convenient for
+the Telegram Login widget; use admin privileges on Windows if needed):
 
 ```bash
 npm run dev
 ```
+
+The default host is `127.0.0.1`. To expose the dev server on the LAN, set
+`NUXT_DEV_HOST=0.0.0.0` and optionally `NUXT_DEV_PORT`.
 
 ## Production
 
@@ -62,15 +87,18 @@ npm run preview
 
 Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
 
-Docker (optional; the embedded database needs a glibc-based image):
+## Checks
+
+Before shipping a change run:
 
 ```bash
-docker build . -t cartonis -f Dockerfile
-docker run -p 80:3000 --env-file .env -d cartonis
-
-# build Docker locally (mac)
-sh execs/docker-builder.sh
+npm run lint
+npm run typecheck
+npm run test
+npm run build
 ```
+
+`npm run build` also type-checks the project (`nuxt.config.ts` → `typescript.typeCheck: true`).
 
 ## i18n
 

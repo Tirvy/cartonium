@@ -30,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import type { GameBox } from '~/types/frontend.js';
+import type { GameBox } from '#shared/types/frontend';
 
 const props = defineProps<{
     value: GameBox

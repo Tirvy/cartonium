@@ -33,8 +33,7 @@
 
 <script setup lang="ts">
 import Quill from 'quill';
-import { defineAsyncComponent } from 'vue';
-import type { Club, Loaders } from '~/types/frontend.js';
+import type { Club, ClubInfo, Loaders } from '#shared/types/frontend';
 
 
 const quillElem = ref<HTMLInputElement | null>(null);
@@ -47,8 +46,6 @@ let quillInitialValue: any = false;
 
 
 onMounted(() => {
-    console.log('mounted', quillElem, quillElem.value);
-    
     const toolbarOptions = [
         ['bold', 'italic', 'underline', 'strike'],        // toggled buttons
         ['blockquote', 'code-block'],
@@ -78,13 +75,12 @@ onMounted(() => {
             theme: 'snow'
         });
         quill.setContents(quillInitialValue);
-        console.log('with quill')
     }
 })
 
 const quillHtml = computed(() => {
-    if (quill.value) {
-        return quill.value.getSemanticHTML()
+    if (quill) {
+        return quill.getSemanticHTML()
     }
     return '';
 });
@@ -97,12 +93,16 @@ const snackbarText = ref('');
 getInitialValues();
 
 async function getInitialValues() {
-    const data: { text_delta: any } = await $fetch('/api/db/club-info', {
-        query: {
-            clubid: currentClub.value.id,
-        }
-    });
-    quillInitialValue = data.text_delta;
+    try {
+        const data = await $fetch<ClubInfo>('/api/db/club-info', {
+            query: {
+                clubid: currentClub.value.id,
+            }
+        });
+        quillInitialValue = data.textDelta;
+    } catch {
+        quillInitialValue = false;
+    }
     if (quill) {
         quill.setContents(quillInitialValue);
     }
@@ -113,7 +113,7 @@ async function saveToDatabase() {
         return;
     }
     loaders.value.save = true;
-    let ret: any = await $fetch('/api/db/club-info', {
+    const ret: any = await $fetch('/api/db/club-info', {
         method: "POST",
         body: {
             club_id: currentClub.value.id,

@@ -17,12 +17,12 @@
 
 <script lang="ts" setup>
 
-import type { GameBoxWithClub } from '@/types/frontend';
+import type { GameBoxWithClub } from '#shared/types/frontend';
 
 // gameboxes.value = data as GameBoxWithClub[];
 
-const { data, status, error, refresh, clear } = await useFetch('/api/db/gameboxes');
-const gameboxes: Ref<GameBoxWithClub[]> = ref(data.value.items);
+const { data, status, error, refresh, clear } = await useFetch<{ items: GameBoxWithClub[] }>('/api/db/gameboxes');
+const gameboxes: Ref<GameBoxWithClub[]> = ref(data.value?.items ?? []);
 
 const columns = useConstants('columns');
 // const selected: Ref<number[]> = ref(gameboxes.value.map((item: GameBoxWithClub) => item.id));

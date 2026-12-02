@@ -6,13 +6,15 @@ export default defineEventHandler(async (event) => {
   const query = getQuery(event);
   const clubId = query.clubid as string;
 
-  let startDate = '';
+  let startDate: Date;
   if (query['date-from']) {
-    startDate = query['date-from'] as string;
+    startDate = new Date(query['date-from'] as string);
+    if (Number.isNaN(startDate.getTime())) {
+      throw createError({ statusCode: 400, statusMessage: 'Invalid date-from value' });
+    }
   } else {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    startDate = today.toISOString();
+    startDate = new Date();
+    startDate.setHours(0, 0, 0, 0);
   }
 
   const db = await getDb();

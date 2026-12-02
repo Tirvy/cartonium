@@ -1,6 +1,7 @@
 import { TelegramBot } from 'typescript-telegram-bot-api';
+import { env } from '#server/utils/env';
 
-const botFloodReaderToken = process.env.NUXT_BOT_FLOODREADER_TOKEN || '';
+const botFloodReaderToken = env.NUXT_BOT_FLOODREADER_TOKEN;
 let botFloodReader = undefined;
 if (botFloodReaderToken) {
   botFloodReader = new TelegramBot({ botToken: botFloodReaderToken });

@@ -22,7 +22,7 @@
                     <v-col sm="12">
 
                         <v-btn-toggle v-model="dataSourceChosen" variant="outlined" color="primary" shaped mandatory>
-                            <v-btn v-for="dataSource in dataSources" :value="dataSource.apiName">
+                            <v-btn v-for="dataSource in dataSources" :key="dataSource.apiName" :value="dataSource.apiName">
                                 {{ dataSource.name }}
                             </v-btn>
                         </v-btn-toggle>
@@ -40,11 +40,11 @@
 
   
 <script setup lang="ts">
-import type { GameBox, GameBoxSearchResult } from '~/types/frontend.js';
+import type { GameBox } from '#shared/types/frontend';
 
 
 const dataSources = ref([{ name: 'bgg', apiName: 'bgg' }, { name: 'tesera', apiName: 'tesera' }]);
-const dataSourceChosen = ref(dataSources.value[0].apiName);
+const dataSourceChosen = ref(dataSources.value[0]?.apiName || 'bgg');
 const username: Ref<string> = ref('pitusw')
 const fetchedCollection: Ref<GameBox[]> = ref([])
 const drawerState: Ref<boolean> = ref(true);

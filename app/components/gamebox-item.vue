@@ -37,7 +37,7 @@
 
 <script setup lang="ts">
 import { useDisplay } from 'vuetify';
-import type { GameBox } from '~/types/frontend.js';
+import type { GameBox } from '#shared/types/frontend';
 import { gameboxPictureGet } from '~/utils/gamebox-picture-get';
 const { mobile } = useDisplay();
 

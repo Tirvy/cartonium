@@ -2,16 +2,11 @@ import type { Question, Answer, QuestionsHashed } from "./types.js";
 import dataStorage from './storage';
 
 
-import { google } from "googleapis";
-import credentials from '@/creds.json';
+import { getSheetsClient } from '../google-sheets';
+import { env } from '#server/utils/env';
 
-const spreadsheetId = process.env.NUXT_BOT_LUBA_SPREADSHEET || '';
-
-const auth = new google.auth.GoogleAuth({
-    credentials,
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
-});
-const sheets = google.sheets({ version: "v4", auth });
+const spreadsheetId = env.NUXT_BOT_LUBA_SPREADSHEET;
+const sheets = getSheetsClient();
 
 export async function fetchQuestionsToLocalStore(): Promise<true | string> {
 

@@ -27,7 +27,7 @@ export default defineEventHandler(async (event): Promise<{ items: GameBoxWithClu
   const db = await getDb();
   const pageSize = Number(query.itemsPerPage) || 25;
 
-  let request = db.selectFrom('gameboxes').selectAll();
+  let request = db.selectFrom('gameboxes_with_club_id').selectAll();
 
   if (query.search) {
     request = request.where(

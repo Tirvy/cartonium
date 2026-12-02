@@ -11,7 +11,6 @@ const props = defineProps<{
 const emit = defineEmits(['auth']);
 
 onMounted(() => {
-  const defaultPage = useDefaultPage();
   const config = useRuntimeConfig()
   const botName = config.public.botLogin;
   if (telegramLoginButton.value && botName) {
@@ -28,7 +27,9 @@ onMounted(() => {
     else {
       const route = useRoute();
       const nextRoute = props.next || route.fullPath;
-      script.setAttribute('data-auth-url', '/auth/telegram-callback?next=' + nextRoute);
+      const authUrl = new URL('/auth/telegram-callback', window.location.origin);
+      authUrl.searchParams.set('next', nextRoute);
+      script.setAttribute('data-auth-url', authUrl.pathname + authUrl.search);
     }
     script.setAttribute('data-request-access', 'write');
     telegramLoginButton.value.appendChild(script);

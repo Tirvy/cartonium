@@ -158,7 +158,6 @@ definePageMeta({
   middleware: [
     () => {
       const lastGathering = useState<Gathering | undefined>('lastGathering');
-      console.log(lastGathering.value?.id);
       if (!lastGathering.value?.id) {
         return navigateTo({ name: 'gatherings-table-list' });
       }

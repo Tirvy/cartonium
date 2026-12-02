@@ -61,7 +61,7 @@ const defaultWeekLength = 7;
 const defaultSegmentsLength = defaultWeekLength * segmentsInDay; // days, hours, minutes / size
 const timeNames = computed(() => {
   let iteratingDatetime = dayjs(props.startDate).startOf('day');
-  let ret = [];
+  const ret = [];
   for (let i = 0; i < segmentsInDay; ++i) {
     ret.push(iteratingDatetime.format('HH:mm'));
     iteratingDatetime = iteratingDatetime.add(defaultSegmentSize, 'minutes');
@@ -70,7 +70,7 @@ const timeNames = computed(() => {
 });
 const dayNames = computed(() => {
   let iteratingDatetime = dayjs(props.startDate).startOf('day');
-  let ret = [];
+  const ret = [];
   for (let i = 0; i < defaultWeekLength; ++i) {
     ret.push(iteratingDatetime.format('dd'));
     iteratingDatetime = iteratingDatetime.add(1, 'day');
@@ -99,16 +99,21 @@ function checkMouseenter(event: MouseEvent | TouchEvent) {
     const targetElement = (() => {
       if (event.type.includes('touch')) {
         const touchEvent = event as TouchEvent;
-        const xcoord = touchEvent.touches ? touchEvent.touches[0].clientX : touchEvent.targetTouches[0].clientX;
-        const ycoord = touchEvent.touches ? touchEvent.touches[0].clientY : touchEvent.targetTouches[0].clientY;
+        const touch = touchEvent.touches[0] ?? touchEvent.targetTouches[0];
+        if (!touch) {
+          return null;
+        }
         // get element in coordinates:
-        const targetElement = document.elementFromPoint(xcoord, ycoord);
-        return targetElement as HTMLElement;
+        const targetElement = document.elementFromPoint(touch.clientX, touch.clientY);
+        return targetElement as HTMLElement | null;
       }
       return event.target as HTMLElement;
     })();
 
 
+    if (!targetElement) {
+      return;
+    }
     const buttonElement = targetElement.closest('[day-index]');
     if (!buttonElement) {
       // its a touch action out of bounds, so no action required
@@ -117,13 +122,17 @@ function checkMouseenter(event: MouseEvent | TouchEvent) {
     const dayIndex = +(buttonElement.getAttribute('day-index') as string);
     const timeIndex = +(buttonElement.getAttribute('time-index') as string);
 
-    const start = mouseDownBorders.value[dayIndex].start;
-    if (!start) {
-      mouseDownBorders.value[dayIndex].start = timeIndex;
+    const border = mouseDownBorders.value[dayIndex];
+    if (!border) {
+      return;
+    }
+
+    if (!border.start) {
+      border.start = timeIndex;
       // } else if (start === timeIndex) {
       //   mouseDownBorders.value[dayIndex].start = null;
     } else {
-      mouseDownBorders.value[dayIndex].end = timeIndex;
+      border.end = timeIndex;
     }
     // invertSegment(dayIndex, timeIndex);
   }
@@ -178,7 +187,7 @@ const segmentsSource = computed<boolean[]>(() => {
 });
 
 const days = computed<number[][]>(() => {
-  let ret = [];
+  const ret = [];
   const segments = calcSourceSegments();
   for (let i = 0; i < segments.length; i += segmentsInDay) {
     const chunk = segments.slice(i, i + segmentsInDay);

@@ -35,7 +35,7 @@ async function getVotesMessage(weekNumber: number) {
     const messageText = `Матчи этой недели (№${weekNumber + 1}):\n` + fixtures.matches.map(match => {
         let retString = `${getTeamString(match.teamLocal)} vs ${getTeamString(match.teamVisitor)}`
         if (match.scoreResume) {
-            let winnerteam = match.scoreResume.winner === 'Local' ? match.teamLocal : match.teamVisitor;
+            const winnerteam = match.scoreResume.winner === 'Local' ? match.teamLocal : match.teamVisitor;
             retString += `\nWinner: ${winnerteam.teamName}!\n`
         }
         return retString
@@ -61,7 +61,7 @@ async function getInlineKeyboard(chatId: number, weekNumber: number) {
         let retString = team ? getTeamVoteString(team) : 'Draw';
         if (match.scoreResume) {
             if (match.scoreResume.winner === 'Local' || match.scoreResume.winner === 'Visitor') {
-                let winnerteam = match.scoreResume.winner === 'Local' ? match.teamLocal : match.teamVisitor;
+                const winnerteam = match.scoreResume.winner === 'Local' ? match.teamLocal : match.teamVisitor;
                 if (team === winnerteam) {
                     retString = ['**', retString, '** 🏆'].join('');
                 }
@@ -90,7 +90,7 @@ function getTeamVoteString(team: TeamBloodBowl): string {
 export async function updateMessageButtons(query: CallbackQuery, matchId: number) {
     const chat = query.from;
 
-    let creds = getCredsFromCallbackQuery(query);
+    const creds = getCredsFromCallbackQuery(query);
     if (!creds) {
         botBloodBowl.answerCallbackQuery({
             callback_query_id: query.id,

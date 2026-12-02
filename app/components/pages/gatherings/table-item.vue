@@ -46,26 +46,8 @@
             </v-btn>
             <v-spacer />
 
-            <v-menu v-if="iAmTheOwner" location="bottom end">
-                <template v-slot:activator="{ props }">
-                    <v-card-actions>
-                        <v-btn icon="mdi-dots-vertical" variant="text" v-bind="props"></v-btn>
-                    </v-card-actions>
-                </template>
-
-                <v-list>
-                    <v-list-item>
-                        <v-btn @click="emit('edit')">
-                            Редактировать
-                        </v-btn>
-                    </v-list-item>
-                    <v-list-item>
-                        <v-btn @click="emit('remove')">
-                            Удалить
-                        </v-btn>
-                    </v-list-item>
-                </v-list>
-            </v-menu>
+            <pages-gatherings-gathering-actions-menu mode="owner" :show="iAmTheOwner"
+                @edit="emit('edit')" @remove="emit('remove')" />
         </v-card-actions>
     </v-card>
 
@@ -122,27 +104,8 @@
                 </v-card-text>
                 <div>
 
-                    <v-menu v-if="iAmTheOwner" location="bottom end">
-
-                        <template v-slot:activator="{ props }">
-                            <v-card-actions>
-                                <v-btn icon="mdi-dots-vertical" variant="text" v-bind="props"></v-btn>
-                            </v-card-actions>
-                        </template>
-
-                        <v-list>
-                            <v-list-item>
-                                <v-btn @click="emit('edit')">
-                                    Редактировать
-                                </v-btn>
-                            </v-list-item>
-                            <v-list-item>
-                                <v-btn @click="emit('remove')">
-                                    Удалить
-                                </v-btn>
-                            </v-list-item>
-                        </v-list>
-                    </v-menu>
+                    <pages-gatherings-gathering-actions-menu mode="owner" :show="iAmTheOwner"
+                        @edit="emit('edit')" @remove="emit('remove')" />
                 </div>
 
             </div>
@@ -197,27 +160,8 @@
             </v-btn>
             <v-spacer />
 
-            <v-menu v-if="iAmTheOwner" location="bottom end">
-
-                <template v-slot:activator="{ props }">
-                    <v-card-actions>
-                        <v-btn icon="mdi-dots-vertical" variant="text" v-bind="props"></v-btn>
-                    </v-card-actions>
-                </template>
-
-                <v-list>
-                    <v-list-item>
-                        <v-btn @click="emit('edit')">
-                            Редактировать
-                        </v-btn>
-                    </v-list-item>
-                    <v-list-item>
-                        <v-btn @click="emit('remove')">
-                            Удалить
-                        </v-btn>
-                    </v-list-item>
-                </v-list>
-            </v-menu>
+            <pages-gatherings-gathering-actions-menu mode="owner" :show="iAmTheOwner"
+                @edit="emit('edit')" @remove="emit('remove')" />
         </v-card-actions>
     </v-card>
     <v-card v-if="mobile && view === 'compact'" :loading="loading">
@@ -275,27 +219,8 @@
                 </v-card-text>
                 <div>
 
-                    <v-menu v-if="iAmTheOwner" location="bottom end">
-
-                        <template v-slot:activator="{ props }">
-                            <v-card-actions>
-                                <v-btn icon="mdi-dots-vertical" variant="text" v-bind="props"></v-btn>
-                            </v-card-actions>
-                        </template>
-
-                        <v-list>
-                            <v-list-item>
-                                <v-btn @click="emit('edit')">
-                                    Редактировать
-                                </v-btn>
-                            </v-list-item>
-                            <v-list-item>
-                                <v-btn @click="emit('remove')">
-                                    Удалить
-                                </v-btn>
-                            </v-list-item>
-                        </v-list>
-                    </v-menu>
+                    <pages-gatherings-gathering-actions-menu mode="owner" :show="iAmTheOwner"
+                        @edit="emit('edit')" @remove="emit('remove')" />
                 </div>
 
             </div>
@@ -334,50 +259,15 @@
             </div>
             <v-spacer></v-spacer>
             <div>
-                <v-menu v-if="user?.id" location="bottom end">
-
-                    <template v-slot:activator="{ props }">
-                        <v-card-actions>
-                            <v-btn icon="mdi-dots-vertical" variant="text" v-bind="props"></v-btn>
-                        </v-card-actions>
-                    </template>
-
-                    <v-list>
-                        <v-list-item>
-                            <v-btn @click="emit('guestSet', props.gathering.id, 1)"
-                                :disabled="!gatheringComputedValue.canJoin">
-                                Присоединиться
-                            </v-btn>
-                        </v-list-item>
-                        <v-list-item>
-                            <v-btn @click="emit('showDialogGuests', props.gathering)"
-                                :disabled="!props.gatheringComputedValue.canAddGuests && !props.gatheringComputedValue.hasMyGuests">
-                                {{ props.gatheringComputedValue.hasMyGuests ? 'Изменить гостей' : 'Добавить гостей'
-                                }}
-                            </v-btn>
-                        </v-list-item>
-                        <v-list-item>
-                            <v-btn @click="emit('guestSet', props.gathering.id, 0)"
-                                :disabled="!props.gatheringComputedValue.canLeave">
-                                Покинуть сбор
-                            </v-btn>
-                        </v-list-item>
-
-                        <template v-if="iAmTheOwner">
-                            <v-divider class="mt-1 mb-1" />
-                            <v-list-item>
-                                <v-btn @click="emit('edit')">
-                                    Редактировать
-                                </v-btn>
-                            </v-list-item>
-                            <v-list-item>
-                                <v-btn @click="emit('remove')">
-                                    Удалить
-                                </v-btn>
-                            </v-list-item>
-                        </template>
-                    </v-list>
-                </v-menu>
+                <pages-gatherings-gathering-actions-menu mode="guest" :show="!!user?.id"
+                    :can-join="gatheringComputedValue.canJoin"
+                    :can-leave="gatheringComputedValue.canLeave"
+                    :can-add-guests="gatheringComputedValue.canAddGuests"
+                    :has-my-guests="gatheringComputedValue.hasMyGuests"
+                    :is-owner="iAmTheOwner" @join="emit('guestSet', props.gathering.id, 1)"
+                    @guests="emit('showDialogGuests', props.gathering)"
+                    @leave="emit('guestSet', props.gathering.id, 0)" @edit="emit('edit')"
+                    @remove="emit('remove')" />
             </div>
         </div>
     </v-card>
@@ -387,7 +277,7 @@
 
 import { useDisplay } from 'vuetify'
 const { mobile } = useDisplay();
-const { user } = useUserSession();
+const user = useAuthUser();
 const currentClub: Ref<Club | null> = useState('club');
 
 const props = defineProps<{

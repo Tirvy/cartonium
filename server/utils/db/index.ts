@@ -125,7 +125,7 @@ async function cleanupStalePostmaster(): Promise<void> {
     return;
   }
 
-  let pid = Number.NaN;
+  let pid: number | undefined;
   try {
     const [pidLine, dataDirLine] = readFileSync(pidFile, 'utf8').split('\n');
     pid = Number((pidLine || '').trim());
@@ -138,7 +138,7 @@ async function cleanupStalePostmaster(): Promise<void> {
   }
 
   let alive = false;
-  if (Number.isFinite(pid) && pid > 0) {
+  if (pid !== undefined && Number.isFinite(pid) && pid > 0) {
     try {
       process.kill(pid, 0);
       alive = true;
@@ -236,8 +236,21 @@ async function applySchema(pool: pg.Pool): Promise<void> {
   if (!existsSync(schemaPath)) {
     throw new Error(`[db] schema file not found at ${schemaPath}`);
   }
-  const sql = readFileSync(schemaPath, 'utf8');
-  await pool.query(sql);
+  const schema = readFileSync(schemaPath, 'utf8');
+  const client = await pool.connect();
+  const lockKey = 727274; // arbitrary, stable advisory lock key
+
+  try {
+    await client.query('SELECT pg_advisory_lock($1)', [lockKey]);
+    await client.query(schema);
+  } finally {
+    try {
+      await client.query('SELECT pg_advisory_unlock($1)', [lockKey]);
+    } catch {
+      // ignore unlock errors; the connection is released below
+    }
+    client.release();
+  }
 }
 
 async function bootstrap(): Promise<Kysely<Database>> {
@@ -286,4 +299,34 @@ export function getDb(): Promise<Kysely<Database>> {
     });
   }
   return globals.__cartoniumDb;
+}
+
+/**
+ * Closes the pool and stops the embedded PostgreSQL instance (if this process
+ * started it). Called from a Nitro shutdown hook so dev restarts do not leave a
+ * stale postmaster behind.
+ */
+export async function closeDb(): Promise<void> {
+  const dbPromise = globals.__cartoniumDb;
+  globals.__cartoniumDb = undefined;
+
+  if (dbPromise) {
+    try {
+      const db = await dbPromise;
+      await db.destroy();
+    } catch (error) {
+      console.error('[db] failed to close pool', error);
+    }
+  }
+
+  const embedded = globals.__cartoniumEmbeddedPg;
+  globals.__cartoniumEmbeddedPg = undefined;
+
+  if (embedded) {
+    try {
+      await embedded.stop();
+    } catch (error) {
+      console.error('[db] failed to stop embedded postgres', error);
+    }
+  }
 }

@@ -1,7 +1,7 @@
 import { defineNuxtRouteMiddleware, navigateTo } from "nuxt/app";
 
 export default defineNuxtRouteMiddleware(async (to, from) => {
-    if (to.fullPath.includes('/admin')) {
+    if (to.path.startsWith('/admin')) {
         const defaultRedirectPath = useDefaultPage();
         const { user } = useUserSession()
         if (!user.value) {

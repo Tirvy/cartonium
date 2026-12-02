@@ -1,8 +1,8 @@
 <template>
   <v-main>
-    <NuxtPage :gatheringsWithDates="gatheringsWithDates" :gatheringsComputedValues="gatheringsComputedValues"
-      :loadingId="loading.gatheringId" :loadingList="loadingList" @gatheringRemove="gatheringRemove"
-      @gatheringEdit="gatheringEdit" @showDialogGuests="showDialogGuests" @guestSet="guestSet" />
+    <NuxtPage :gatherings-with-dates="gatheringsWithDates" :gatherings-computed-values="gatheringsComputedValues"
+      :loading-id="loading.gatheringId" :loading-list="loadingList" @gathering-remove="gatheringRemove"
+      @gathering-edit="gatheringEdit" @show-dialog-guests="showDialogGuests" @guest-set="guestSet" />
 
     <v-dialog v-model="dialog.guests" width="auto">
       <v-form @submit.prevent="guestsApply">
@@ -44,7 +44,7 @@
 </template>
 
 <script lang="ts" setup>
-import type { Gathering, GatheringWithGuests, GatheringsWithDates, GatheringComputedValue } from '~/types/frontend'
+import type { Gathering, GatheringWithGuests, GatheringsWithDates, GatheringComputedValue } from '#shared/types/frontend'
 import { useDate } from 'vuetify';
 const dateAdapter = useDate();
 const currentClub: Ref<Club> = useState('club');
@@ -56,7 +56,7 @@ const { data: gatherings, refresh: updateGatherings, status: gatheringUpdateStat
 });
 
 const { clubPermissions } = useClubPermissions();
-const { user } = useUserSession();
+const user = useAuthUser();
 
 const loading = ref({
   gatheringId: 0,
@@ -92,7 +92,7 @@ interface gatheringsHash {
 }
 const gatheringsHashedByDate = computed<gatheringsHash>(() => {
   if (gatherings.value?.length) {
-    let hashedByDate: gatheringsHash = {};
+    const hashedByDate: gatheringsHash = {};
     gatherings.value.forEach(gathering => {
       const key = dateAdapter.toISO(dateAdapter.startOfDay(dateAdapter.date(gathering.startDate)));
       if (!hashedByDate[key]) {
@@ -106,7 +106,7 @@ const gatheringsHashedByDate = computed<gatheringsHash>(() => {
 })
 const gatheringsWithDates = computed<GatheringsWithDates[]>(() => {
   const keys = Object.keys(gatheringsHashedByDate.value).sort();
-  let ret: GatheringsWithDates[] = [];
+  const ret: GatheringsWithDates[] = [];
   keys.forEach(key => {
     ret.push({
       type: 'date',
@@ -115,7 +115,7 @@ const gatheringsWithDates = computed<GatheringsWithDates[]>(() => {
       gathering: undefined,
     });
 
-    gatheringsHashedByDate.value[key].forEach(gathering => {
+    (gatheringsHashedByDate.value[key] || []).forEach(gathering => {
       ret.push({
         type: 'gathering',
         date: dateAdapter.format(dateAdapter.date(gathering.startDate), 'fullTime24h').slice(0, 5),
@@ -179,14 +179,13 @@ const removaGatheringModal = computed({
 })
 function gatheringRemove(gathering: GatheringWithGuests) {
   gatheringToRemove.value = gathering;
-  console.log(gatheringToRemove.value);
 }
 
 async function removeGatheringConfirmed() {
   if (!gatheringToRemove.value) return;
 
   loading.value.removeDialogYes = true;
-  let res = await $fetch('/api/db/gathering-remove', {
+  const res = await $fetch('/api/db/gathering-remove', {
     method: 'POST',
     body: {
       gathering_id: gatheringToRemove.value.id,
@@ -207,11 +206,11 @@ const guestsDialogNumber = ref(0);
 const gatheringToEdit = ref<Gathering>();
 const guestsDialogSame = computed(() => {
   if (!gatheringToEdit.value) return true;
-  return gatheringsComputedValues.value[gatheringToEdit.value.id].myGuests === guestsDialogNumber.value;
+  return (gatheringsComputedValues.value[gatheringToEdit.value.id]?.myGuests ?? 0) === guestsDialogNumber.value;
 })
 function showDialogGuests(gathering: Gathering) {
   gatheringToEdit.value = gathering;
-  guestsDialogNumber.value = gatheringsComputedValues.value[gatheringToEdit.value.id].myGuests - 1;
+  guestsDialogNumber.value = (gatheringsComputedValues.value[gatheringToEdit.value.id]?.myGuests ?? 1) - 1;
   dialog.value.guests = true;
 }
 
@@ -220,8 +219,8 @@ function ruleLessThanMaxGuests(value: string) {
   if (isNaN(numValue)) return true;
   if (!gatheringToEdit.value) return false;
   const computedValue = gatheringsComputedValues.value[gatheringToEdit.value.id];
-  const myGuests = computedValue.myGuests;
-  const availablePlaces = computedValue.slotsAvailable;
+  const myGuests = computedValue?.myGuests ?? 0;
+  const availablePlaces = computedValue?.slotsAvailable ?? 0;
   const maxAvailableValue = myGuests + availablePlaces - 1;
   if (numValue > maxAvailableValue) {
     return `Введите число меньше чем оставшееся число мест (${maxAvailableValue})`;
@@ -232,7 +231,7 @@ function ruleLessThanMaxGuests(value: string) {
 function guestsApply() {
   dialog.value.guests = false;
   if (!gatheringToEdit.value) return;
-  if (gatheringsComputedValues.value[gatheringToEdit.value.id].myGuests !== guestsDialogNumber.value) {
+  if ((gatheringsComputedValues.value[gatheringToEdit.value.id]?.myGuests ?? 0) !== guestsDialogNumber.value) {
     guestSet(gatheringToEdit.value.id, +guestsDialogNumber.value + 1);
     dialog.value.guests = false;
     gatheringToEdit.value = undefined;

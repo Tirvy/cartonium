@@ -119,7 +119,7 @@
 
 <script lang="ts" setup>
 
-import type { GameBox, GameBoxWithClub } from '@/types/frontend';
+import type { GameBox, GameBoxWithClub } from '#shared/types/frontend';
 
 
 const gameboxes: Ref<GameBox[]> = ref([]);
@@ -203,22 +203,30 @@ function getNewGamebox(): GameBox {
 }
 
 async function saveEdit() {
-  loading.value.dialog = true;
-  if (editedItem.value?.id) {
-    const ret = await $fetch('/api/db/gamebox-edit', {
-      method: 'POST',
-      body: {
-        gamebox: editedItem.value,
-      },
-    });
-    updateGamebox(editedItem.value);
-  } else if (editedItem.value) {
-    const addedGamebox = addGamebox(editedItem.value);
+  if (!editedItem.value) {
+    return false;
   }
-  console.log(editedItem.value);
-  // editDialog.value = false;
-  loading.value.dialog = false;
-  return true;
+
+  loading.value.dialog = true;
+  try {
+    if (editedItem.value.id) {
+      const [updated] = await $fetch<GameBox[]>('/api/db/gamebox-edit', {
+        method: 'POST',
+        body: {
+          gamebox: editedItem.value,
+        },
+      });
+      if (updated) {
+        updateGamebox(updated);
+      }
+    } else {
+      await addGamebox(editedItem.value);
+    }
+    editDialog.value = false;
+    return true;
+  } finally {
+    loading.value.dialog = false;
+  }
 }
 
 function updateGamebox(gamebox: GameBox) {
@@ -228,11 +236,14 @@ function updateGamebox(gamebox: GameBox) {
   }
 }
 
-function addGamebox(gamebox: GameBox) {
-  const addGamebox = (gamebox: GameBox) => {
-    gameboxes.value.push(gamebox);
+async function addGamebox(gamebox: GameBox) {
+  const [created] = await $fetch<GameBox[]>('/api/db/gamebox-add', {
+    method: 'POST',
+    body: { gameboxes: [gamebox] },
+  });
+  if (created) {
+    gameboxes.value.push(created);
   }
-  return addGamebox;
 }
 
 </script>

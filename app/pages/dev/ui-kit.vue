@@ -7,13 +7,13 @@
           <table>
             <tbody>
               <tr>
-                <td v-for="variant in buttonVaritants">
+                <td v-for="variant in buttonVaritants" :key="variant">
                   {{ variant }}
                 </td>
 
               </tr>
               <tr>
-                <td v-for="variant in buttonVaritants">
+                <td v-for="variant in buttonVaritants" :key="variant">
                   <v-btn :variant="variant">котики</v-btn>
                 </td>
               </tr>

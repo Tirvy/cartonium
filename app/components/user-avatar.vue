@@ -11,8 +11,8 @@
 const props = defineProps<{ value: GatheringGuest }>();
 
 const initials = computed(() => {
-  let source = props.value?.title;
-  return source.split(' ').map((item: string) => item[0].toUpperCase()).join('');
+  const source = props.value?.title || '';
+  return source.split(' ').map((item: string) => item[0]?.toUpperCase() || '').join('');
 })
 const avatar = computed(() => {
   return {

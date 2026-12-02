@@ -32,7 +32,7 @@ if (botBloodBowl) {
         const matchId = +splitData[0];
         let choise = splitData[1] as TeamPosition | undefined;
 
-        let votesData = await getVotes();
+        const votesData = await getVotes();
 
         if (!votesData[chat.id]) {
             votesData[chat.id] = {};

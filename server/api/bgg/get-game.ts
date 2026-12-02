@@ -1,5 +1,5 @@
-import { apiURL } from "./common";
-import { XMLParser } from "fast-xml-parser";
+import { XMLParser } from 'fast-xml-parser';
+import { apiURL } from './common';
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -8,18 +8,14 @@ const parser = new XMLParser({
 export default defineEventHandler(async (event) => {
   try {
     const query = getQuery(event);
-    const searchText = (query.query as string).trim();
+    const searchText = String(query.query || '').trim();
     if (!searchText) {
       return { result: { query: 'user must be a string' } };
     }
     const res = await $fetch(`${apiURL}/search`, { query: { query: searchText, exact: 1 } });
-    const ret = parser.parse(res as string);
-    return ret;
-
+    return parser.parse(res as string);
   } catch (error: unknown) {
-    console.log(String(error));
-    if (error instanceof Error) {
-      return { result: [], error: error.message };
-    }
+    console.error('[bgg/get-game]', error);
+    return { result: [], error: error instanceof Error ? error.message : 'BGG search failed' };
   }
 });

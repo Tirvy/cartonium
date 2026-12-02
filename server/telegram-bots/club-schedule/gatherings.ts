@@ -1,6 +1,6 @@
 import { gatheringWithGuestsFromDb } from '#server/transformers';
 import { getDb } from '#server/utils/db';
-import type { GatheringWithGuests } from '~/types/frontend.js';
+import type { GatheringWithGuests } from '#shared/types/frontend';
 
 function clampGatherings(gatheringsArray: GatheringWithGuests[]): GatheringWithGuests[] {
   const hashed = gatheringsArray.reduce((acc: Record<string, GatheringWithGuests>, gathering) => {

@@ -9,7 +9,7 @@
         <v-card-actions>
         </v-card-actions>
         <v-card-actions v-if="currentSegmentsSource">
-          <PagesScheduleBoard :segments="currentSegmentsSource.segments" :startDate="startDate"
+          <PagesScheduleBoard :segments="currentSegmentsSource.segments" :start-date="startDate"
             @change="changeSchedule">
           </PagesScheduleBoard>
         </v-card-actions>
@@ -45,8 +45,9 @@ const schedule = ref<Schedule>({
 });
 
 const currentSegmentsSource = computed<ScheduleHistoryItem>(() => {
-  if (schedule.value.history.length) {
-    return schedule.value.history[0];
+  const latest = schedule.value.history[0];
+  if (latest) {
+    return latest;
   }
   return {
     created: new Date(),
@@ -57,36 +58,28 @@ const currentSegmentsSource = computed<ScheduleHistoryItem>(() => {
 })
 
 async function saveSchedule() {
-  const savedObject = {
-    title: schedule.value.title,
-    id: schedule.value.id,
-    segments: currentSegmentsSource.value?.segments,
-    startDate: startDate,
-  }
-  if (!savedObject.id) {
-
-    loaders.value.save = true;
-    const data: any = await $fetch('/api/db/schedule', {
+  loaders.value.save = true;
+  try {
+    const savedId = await $fetch<number>('/api/db/schedule', {
       method: 'post',
       body: {
-        ...savedObject,
-      }
-    })
-    loaders.value.save = false;
+        id: schedule.value.id || undefined,
+        title: schedule.value.title,
+        segments: currentSegmentsSource.value.segments,
+        segmentSize: currentSegmentsSource.value.segmentSize,
+        startDate: startDate.toISOString(),
+      },
+    });
+    schedule.value.id = savedId;
+    snackbar.value.text = 'Сохранение успешно';
     snackbar.value.show = true;
-  } else {
-
-    loaders.value.save = true;
-    const data: any = await $fetch('/api/db/schedule', {
-      method: 'post',
-      body: {
-        ...savedObject,
-      }
-    })
-    loaders.value.save = false;
+  } catch (error) {
+    snackbar.value.text = 'Не удалось сохранить расписание';
     snackbar.value.show = true;
+    console.error(error);
+  } finally {
+    loaders.value.save = false;
   }
-  console.log(savedObject)
 }
 
 const scheduleSegmentsEditing = ref<boolean[]>([]);
@@ -94,13 +87,13 @@ const changeSchedule = (value: boolean[]) => {
   scheduleSegmentsEditing.value = value;
 }
 
-const queryScheduleId = +route.params.id;
+const queryScheduleId = Number(route.params.id) || 0;
 if (queryScheduleId) {
   const { data: foundSchedule, execute: getSchedule, status: getScheduleStatus } = await useLazyFetch<Schedule>(
     '/api/db/schedule-find',
     {
       query: {
-        scheduleId: +route.params.id,
+        scheduleId: queryScheduleId,
       },
       deep: false,
       immediate: false,

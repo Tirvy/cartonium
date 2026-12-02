@@ -5,7 +5,7 @@
                 <v-row class="justify-space-between">
                     <v-col cols="4">
                         <v-date-input prepend-icon="" prepend-inner-icon="$calendar" v-model="dateFrom"
-                            @update:modelValue="updateFilters" :loading="loaders.dateRange"></v-date-input>
+                            @update:model-value="updateFilters" :loading="loaders.dateRange"></v-date-input>
                     </v-col>
                     <v-spacer />
                     <v-col>
@@ -74,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import type { GatheringWithGuests, GatheringsWithDates } from '~/types/frontend'
+import type { GatheringWithGuests, GatheringsWithDates } from '#shared/types/frontend'
 import { DateIOFormats } from "@date-io/core/IUtils";
 import { useDate } from 'vuetify';
 const dateAdapter = useDate()
@@ -108,7 +108,7 @@ const lastDateFrom = ref(dateAdapter.startOfDay(dateAdapter.date()) as DateIOFor
 
 async function updateFilters() {
     loaders.value.dateRange = true;
-    const data = await $fetch('/api/db/gatherings', {
+    const data = await $fetch<GatheringWithGuests[]>('/api/db/gatherings', {
         query: {
             clubid: currentClub.value.id,
             ['date-from']: dateAdapter.toISO(dateFrom.value)
@@ -127,7 +127,7 @@ interface gatheringsHash {
 }
 const gatheringsHashedByDate = computed<gatheringsHash>(() => {
     if (gatherings.value.length > 0) {
-        let hashedByDate: gatheringsHash = {};
+        const hashedByDate: gatheringsHash = {};
         gatherings.value.forEach(gathering => {
             const key = dateAdapter.toISO(dateAdapter.startOfDay(dateAdapter.date(gathering.startDate)));
             if (!hashedByDate[key]) {
@@ -150,7 +150,7 @@ const gatheringsWithDates = computed<GatheringsWithDates[]>(() => {
             gathering: undefined,
         });
 
-        gatheringsHashedByDate.value[key].forEach(gathering => {
+        (gatheringsHashedByDate.value[key] || []).forEach(gathering => {
             ret.push({
                 type: 'gathering',
                 date: dateAdapter.format(dateAdapter.date(gathering.startDate), 'fullTime'),

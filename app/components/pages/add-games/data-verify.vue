@@ -47,7 +47,6 @@ function sendGameboxesToDb() {
 watch((
     () => !!props.loading),
     (loading) => {
-        console.log(loading, props.loading)
         if (!loading && selected.value.length === 0) {
             selected.value = props.items.map(item => item.title);
         }

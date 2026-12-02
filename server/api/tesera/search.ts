@@ -1,5 +1,5 @@
 import { apiURL } from "./common";
-import type { GameBoxSearchResult } from "~/types/frontend";
+import type { GameBoxSearchResult } from "#shared/types/frontend";
 
 
 function formatRet(item: any): GameBoxSearchResult {
@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
     if (error instanceof Error) {
       return { items: [], error: error.message };
     }
-    console.log(String(error));
+    console.error('[tesera/search]', error);
   }
 });
 

@@ -3,9 +3,10 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
 
   devServer: {
-    // port is important for telegram-bot login feature with local dev server
-    host: '0.0.0.0',
-    port: 80,
+    // Port 80 is convenient for the Telegram login widget. Override with
+    // NUXT_DEV_HOST / NUXT_DEV_PORT when working on a LAN or behind a tunnel.
+    host: process.env.NUXT_DEV_HOST || '127.0.0.1',
+    port: Number(process.env.NUXT_DEV_PORT || 80),
   },
 
   app: {
@@ -15,6 +16,7 @@ export default defineNuxtConfig({
   },
 
   modules: [
+    '@nuxt/eslint',
     'nuxt-auth-utils',
     'dayjs-nuxt',
     '@nuxtjs/i18n',
@@ -63,9 +65,37 @@ export default defineNuxtConfig({
     },
   },
 
+  routeRules: {
+    '/**': {
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      },
+    },
+    '/images/**': {
+      headers: {
+        'Cache-Control': 'public, max-age=86400',
+      },
+    },
+  },
+
   runtimeConfig: {
+    botToken: '',
+    botLoggerToken: '',
+    telegramTechChatId: '',
+    botScheduleToken: '',
+    botBloodbowlToken: '',
+    botBloodbowlSpreadsheet: '',
+    botBloodbowlLeague: '',
+    botBloodbowlSupportId: '',
+    botLubaToken: '',
+    botLubaSpreadsheet: '',
+    botFloodreaderToken: '',
     public: {
       botLogin: '',
+      defaultClub: 'terra',
     },
     session: {
       name: 'cartonium-session',
@@ -75,8 +105,7 @@ export default defineNuxtConfig({
 
 
   typescript: {
-    // The legacy tree still has many type errors; don't enable until they are fixed.
-    typeCheck: false,
+    typeCheck: true,
   },
 
   vite: {
@@ -90,6 +119,12 @@ export default defineNuxtConfig({
   },
 
   $development: {
+    // Vite's type-check overlay uses a bundled TypeScript fixture that is
+    // unreliable on fresh installs. Type checking still runs in `npm run
+    // typecheck`, CI, and `npm run build`.
+    typescript: {
+      typeCheck: false,
+    },
     // Dev-only fallback so `npm run dev` works without a .env secret.
     // Set NUXT_SESSION_PASSWORD in production (32+ characters).
     runtimeConfig: {
@@ -102,5 +137,5 @@ export default defineNuxtConfig({
     },
   },
 
-  compatibilityDate: '2024-10-24',
+  compatibilityDate: '2026-11-28',
 })

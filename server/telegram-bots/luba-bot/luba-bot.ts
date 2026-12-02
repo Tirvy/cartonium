@@ -108,7 +108,7 @@ if (botLuba) {
         }
 
         const oldQuestion = await generateQuestionMessage(foundTest[step], variantIndex);
-        let creds = getCredsFromCallbackQuery(query);
+        const creds = getCredsFromCallbackQuery(query);
         if (!creds) return;
         botLuba.editMessageReplyMarkup({
             ...creds,
@@ -152,9 +152,6 @@ async function generateQuestionMessage(question: Question, chosenAnswer?: number
     const questions = await getQuestionsHashed();
 
     const step = questions[question.theme].findIndex(item => item.text === question.text);
-    if (step === -1) {
-        console.log(questions[question.theme], question);
-    }
 
     let questionText = question.text + '\n\n';
     question.variants.forEach((answer, index) => {
