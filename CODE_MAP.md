@@ -105,6 +105,8 @@ FILE: app/composables/useGetGlobalPermissions.ts | ROLE: any global admin relati
 FN: useGetGlobalPermissions() → Promise<boolean>
 FILE: app/composables/useUpdateClubData.ts | ROLE: fetch Club by urlName
 FN: useUpdateClubData() → (clubname) => Club | null
+FILE: app/composables/useLocalizedDayjs.ts | ROLE: dayjs factory bound to active i18n locale (SSR-safe)
+FN: useLocalizedDayjs() → (date?) => Dayjs
 
 ## APP — PAGES
 FILE: app/pages/index.vue | ROLE: / landing; logged-in → default club gatherings
