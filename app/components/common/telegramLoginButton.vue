@@ -1,6 +1,7 @@
 <template>
   <v-btn
     v-if="enabled"
+    :block="block"
     class="text-none"
     color="#119AF5"
     :disabled="!ready"
@@ -34,6 +35,7 @@ interface TelegramLoginApi {
 
 const props = defineProps<{
   next?: string
+  block?: boolean
 }>()
 
 const config = useRuntimeConfig()

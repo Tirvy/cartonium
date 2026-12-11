@@ -31,7 +31,7 @@
       </template>
 
       <template v-slot:append>
-        <commonTelegramLoginButton />
+        <commonSignInButton />
       </template>
     </v-app-bar>
 

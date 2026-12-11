@@ -43,7 +43,7 @@
           </v-avatar>
         </NuxtLink>
 
-        <commonTelegramLoginButton v-else />
+        <commonSignInButton v-else />
       </template>
     </v-app-bar>
 

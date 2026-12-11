@@ -155,8 +155,9 @@ FILE: app/components/gamebox-item.vue | ROLE: club-collection card
 FILE: app/components/library-item.vue | ROLE: user-collection card w/ chips
 FILE: app/components/user-avatar.vue | ROLE: avatar from GatheringGuest
 FILE: app/components/date-text-picker.vue | ROLE: text-field date picker v-model
-FILE: app/components/common/login.vue | ROLE: email/password login card (POST /api/auth/login)
+FILE: app/components/common/login.vue | ROLE: email/password sign-in form (POST /api/auth/login), emits success
 FN: signInWithEmail() | ....
+FILE: app/components/common/signInButton.vue | ROLE: app-bar “Sign in” button + dialog with Telegram/email options
 FILE: app/components/common/telegramLoginButton.vue | ROLE: loads telegram-login.js, opens OIDC popup, POSTs id_token
 FILE: app/components/common/week-indicator.vue | ROLE: week strip highlighting target day
 FILE: app/components/pages/cookie/asker.client.vue | ROLE: cookie-consent banner (client-only)

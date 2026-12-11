@@ -2,10 +2,11 @@
 
 ## What it does
 
-Users authenticate primarily via Telegram's OIDC-based Login Widget (popup). The
-popup returns an `id_token`; the server verifies its signature against Telegram's
-public keys, upserts the user + profile, and sets a sealed session cookie. Admins
-can also log in with email/password.
+Users authenticate from the app-bar **Sign in** dialog
+(`commonSignInButton`), which offers Telegram or email/password. Telegram uses
+the OIDC-based Login Widget (popup); the popup returns an `id_token` that the
+server verifies against Telegram's public keys, then upserts the user + profile
+and sets a sealed session cookie.
 
 The legacy HMAC widget (`telegram-widget.js` / `/auth/telegram-callback`) has been
 removed.
@@ -14,8 +15,9 @@ removed.
 
 | Layer | Paths |
 |-------|-------|
-| Widget UI | `app/components/common/telegramLoginButton.vue` (layouts) |
-| Email login UI | `app/components/common/login.vue` (email only) |
+| Sign-in dialog | `app/components/common/signInButton.vue` (app bar) |
+| Telegram button | `app/components/common/telegramLoginButton.vue` |
+| Email login form | `app/components/common/login.vue` |
 | Confirm | `app/pages/confirm.vue` (redirects when a session exists) |
 | Route guard | `app/middleware/auth.global.ts` |
 | Admin guard | `app/middleware/club-admin-reroute.global.ts` |
