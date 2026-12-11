@@ -53,5 +53,12 @@
     "sass": "^1.66.1",
     "typescript-telegram-bot-api": "^0.4.0",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "@nuxt/devtools": "^3.4.4",
+    "cross-spawn": "^7.1.2",
+    "seroval": "^1.9.1",
+    "shell-quote": "^1.12.0",
+    "tar": "^8.1.7"
   }
 }
