@@ -4,7 +4,7 @@
       <v-card>
         <v-card-title>
           <v-text-field v-model="schedule.title"></v-text-field>
-          <v-btn @click="saveSchedule" :loading="loaders.save">Сохранить</v-btn>
+          <v-btn @click="saveSchedule" :loading="loaders.save">{{ $t('common.save') }}</v-btn>
         </v-card-title>
         <v-card-actions>
         </v-card-actions>
@@ -24,8 +24,9 @@
 
 <script setup lang="ts">
 const route = useRoute();
-const dayjs = useDayjs();
-const initialScheduleName = 'Расписание от ' + dayjs(new Date()).format('DD.MM');
+const dayjs = useLocalizedDayjs();
+const { t } = useI18n();
+const initialScheduleName = t('schedules.default_name', { date: dayjs(new Date()).format('DD.MM') });
 const startDate = dayjs(new Date()).weekday(0);
 const loaders = ref({
   save: false,
@@ -34,7 +35,7 @@ const loaders = ref({
 
 const snackbar = ref({
   show: false,
-  text: 'Сохранение успешно'
+  text: t('schedules.saved')
 })
 
 const schedule = ref<Schedule>({
@@ -71,10 +72,10 @@ async function saveSchedule() {
       },
     });
     schedule.value.id = savedId;
-    snackbar.value.text = 'Сохранение успешно';
+    snackbar.value.text = t('schedules.saved');
     snackbar.value.show = true;
   } catch (error) {
-    snackbar.value.text = 'Не удалось сохранить расписание';
+    snackbar.value.text = t('schedules.save_failed');
     snackbar.value.show = true;
     console.error(error);
   } finally {

@@ -1,10 +1,10 @@
 <template>
     <v-card>
         <v-card-title>
-            Добавляем игры в клуб
+            {{ $t('add_games.existing.title') }}
         </v-card-title>
         <v-card-subtitle>
-            Эти игры из вашего списка уже есть в бд. Остальные игры из списка будут добавлены на следующих этапах
+            {{ $t('add_games.existing.subtitle') }}
         </v-card-subtitle>
         <v-card-text>
             <v-data-table :item-value="item => item.id" select-strategy="all" v-model="selected"
@@ -14,7 +14,7 @@
         <v-card-actions>
             <div>
                 <v-btn @click="sendGameboxesToDb">
-                    Добавить выделенные
+                    {{ $t('add_games.existing.add_selected') }}
                 </v-btn>
             </div>
         </v-card-actions>

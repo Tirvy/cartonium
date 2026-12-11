@@ -12,7 +12,7 @@
             <v-row>
                 <v-col>
                     <v-btn :loading="loaders.save" @click="saveToDatabase">
-                        Сохранить
+                        {{ $t('common.save') }}
                     </v-btn>
                 </v-col>
 
@@ -38,6 +38,7 @@ import type { Club, ClubInfo, Loaders } from '#shared/types/frontend';
 
 const quillElem = ref<HTMLInputElement | null>(null);
 const quillToolbar = ref<HTMLInputElement | null>(null);
+const { t } = useI18n();
 
 //todo: set real type
 let quill: any = null;
@@ -123,7 +124,7 @@ async function saveToDatabase() {
     });
     loaders.value.save = false;
 
-    snackbarText.value = 'Изменения сохранены';
+    snackbarText.value = t('information.saved');
     snackbar.value = true;
 }
 

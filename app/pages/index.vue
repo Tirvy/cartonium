@@ -87,7 +87,7 @@
             </v-row>
             <v-row class="mt-5 justify-center">
               <v-col class="text-center">
-                Регистрируйся по кнопке вверху экрана <v-icon>mdi-arrow-top-right</v-icon>
+                {{ $t('landing.register_hint') }} <v-icon>mdi-arrow-top-right</v-icon>
               </v-col>
             </v-row>
           </v-card-text>

@@ -21,7 +21,7 @@
 
                 <v-col cols="12" v-if="loadingProgress.total">
                     <v-img class="animation-pulse" height="400" src="~/assets/images/chill.png" alt="wait" />
-                    <p>Подожди, происходит магия</p>
+                    <p>{{ $t('add_games.magic') }}</p>
                     <v-progress-linear :model-value="loadingProgress.now * 100 / loadingProgress.total" height="25">
                         <strong>{{ Math.ceil(loadingProgress.now * 100 / loadingProgress.total)
                             }}%</strong></v-progress-linear>
@@ -56,10 +56,10 @@
         <v-dialog v-model="errorDialog" max-width="600px">
             <v-card>
                 <v-card-title>
-                    Произошла ошибка
+                    {{ $t('add_games.error_title') }}
                 </v-card-title>
                 <v-card-subtitle>
-                    Отправь её в чат с разработчиками
+                    {{ $t('add_games.error_subtitle') }}
                 </v-card-subtitle>
                 <v-card-text>
                     <v-textarea readonly :model-value="errorDialogText">
@@ -99,6 +99,8 @@ const loaders: Ref<Loaders> = ref({
     gettingData: false
 });
 
+const { t } = useI18n();
+
 const currentClub: Ref<Club> = useState('club');
 
 const saveData: Ref<GameBox[]> = ref([]);
@@ -109,27 +111,27 @@ const timeout = (ms: number) => new Promise(res => setTimeout(res, ms));
 
 const stepNumber = ref(1);
 
-const breadcrumbItemsSource = [
+const breadcrumbItemsSource = computed(() => [
     {
-        title: 'Вводим список названий',
+        title: t('add_games.breadcrumb.list'),
         disabled: true,
     },
     {
-        title: 'Добавляем найденные игры в клуб',
+        title: t('add_games.breadcrumb.add_found'),
         disabled: true,
     },
     {
-        title: 'Подбираем данные с внешних бд',
+        title: t('add_games.breadcrumb.fetch_external'),
         disabled: true,
     },
     {
-        title: 'Добавляем новые игры в бд и клуб',
+        title: t('add_games.breadcrumb.add_new'),
         disabled: true,
     },
-];
+]);
 
 const breadcrumbItems = computed(() => {
-    return breadcrumbItemsSource.slice(0, stepNumber.value);
+    return breadcrumbItemsSource.value.slice(0, stepNumber.value);
 })
 
 // leech aliases from tesera
@@ -182,12 +184,12 @@ async function saveGamesList(value: {
 
     if (!value.gameboxesFound.length) {
         await getGamesBaseInfo();
-        showSnackbar('Не надено игр в базе, надо импортить из бгг');
+        showSnackbar(t('add_games.snackbar.not_found'));
         stepNumber.value++;
     } else if (controlData.value.length > value.gameboxesFound.length) {
-        showSnackbar('Часть игр найдена, сначала добавь их');
+        showSnackbar(t('add_games.snackbar.partial'));
     } else {
-        showSnackbar('Все игры найдены');
+        showSnackbar(t('add_games.snackbar.all_found'));
     }
     stepNumber.value++;
 }
@@ -199,10 +201,10 @@ async function addTheseExisting(selectedExisting: GameboxAddData[]) {
     })
 
     if (controlData.value.length > selectedExisting.length) {
-        showSnackbar('Добавлены выбранные игры. Остальные надо импортить');
+        showSnackbar(t('add_games.snackbar.added_selected'));
         await getGamesBaseInfo();
     } else {
-        showSnackbar('Игры добавлены в клуб. Можно уходить');
+        showSnackbar(t('add_games.snackbar.added_to_club'));
     }
     stepNumber.value++;
 }
@@ -396,7 +398,7 @@ async function sendGameboxesToDb(gameboxesData: GameBox[]) {
                 }).catch(error => setError(error));
 
             loaders.value.gettingData = false;
-            showSnackbar('Все игры добавлены в бд и в клуб');
+            showSnackbar(t('add_games.snackbar.all_added'));
             stepNumber.value = 5;
 
         } catch (error) {

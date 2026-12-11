@@ -3,16 +3,15 @@
     <v-container>
       <v-card>
         <v-card-title>
-          Настройка цветовых тем
+          {{ $t('themes.title') }}
         </v-card-title>
         <v-card-text>
-          Вы можете настроить цвета интерфейса, чтобы они соответствовали вашему клубу.
-          1. Выберете тему (светлая или темная), которую хотите настроить
-          2. Выделяйте слева цвет, который хотите настроить.
-          3. Настраивайте значение этого цвета.
-          4. Проверяйте результат по кнопке "тест". Тема временно применится на всей странице для вас.
-          5. Повторяйте 2-4, пока не будете удовлетворены. Кликните "Сохранить" внизу чтобы сохранить тему для всех
-          пользователей вашего клуба.
+          {{ $t('themes.intro') }}
+          {{ $t('themes.step1') }}
+          {{ $t('themes.step2') }}
+          {{ $t('themes.step3') }}
+          {{ $t('themes.step4') }}
+          {{ $t('themes.step5') }}
         </v-card-text>
         <v-card-text>
           <v-row>
@@ -28,7 +27,7 @@
               </v-btn-toggle>
             </v-col>
             <v-col>
-              <v-btn @click="useThisTheme">Тестировать</v-btn>
+              <v-btn @click="useThisTheme">{{ $t('themes.test') }}</v-btn>
             </v-col>
           </v-row>
           <v-row>
@@ -54,28 +53,28 @@
                   <v-col>
                     <v-card>
                       <v-card-title>
-                        Заголовок
+                        {{ $t('themes.preview_title') }}
                       </v-card-title>
                       <v-card-text>
-                        Какой-то контент
+                        {{ $t('themes.preview_content') }}
                         <v-list>
                           <v-list-subheader>
-                            Список!
+                            {{ $t('themes.preview_list') }}
                           </v-list-subheader>
                           <v-list-item>
                             <v-list-item-title>
-                              Пункт списка
+                              {{ $t('themes.preview_item') }}
                             </v-list-item-title>
                             <v-list-item-subtitle>
-                              описание пункта
+                              {{ $t('themes.preview_item_desc') }}
                             </v-list-item-subtitle>
                           </v-list-item>
                           <v-list-item>
                             <v-list-item-title>
-                              Пункт2списка
+                              {{ $t('themes.preview_item2') }}
                             </v-list-item-title>
                             <v-list-item-subtitle>
-                              описание 2 пункта
+                              {{ $t('themes.preview_item2_desc') }}
                             </v-list-item-subtitle>
                           </v-list-item>
                         </v-list>
@@ -83,7 +82,7 @@
                       <v-card-text>
                         <v-combobox multiple chips closable-chips label="Combobox"
                           :items="['California', 'Colorado', 'Florida', 'Georgia', 'Texas', 'Wyoming']" :error="true"
-                          :error-messages="['error, ошибка!', 'another one']">
+                          :error-messages="[$t('themes.preview_error'), 'another one']">
                         </v-combobox>
                       </v-card-text>
                       <v-card-text>
@@ -91,9 +90,9 @@
                       </v-card-text>
                       <v-divider />
                       <v-card-actions>
-                        <v-btn>Да</v-btn>
-                        <v-btn variant="tonal">Нет</v-btn>
-                        <v-btn variant="outlined">Наверное</v-btn>
+                        <v-btn>{{ $t('common.yes') }}</v-btn>
+                        <v-btn variant="tonal">{{ $t('common.no') }}</v-btn>
+                        <v-btn variant="outlined">{{ $t('themes.preview_maybe') }}</v-btn>
                         <v-btn variant="text" icon="mdi-folder"></v-btn>
                       </v-card-actions>
                     </v-card>
@@ -105,10 +104,10 @@
         </v-card-text>
         <v-card-actions>
           <v-btn>
-            Сохранить
+            {{ $t('common.save') }}
           </v-btn>
           <v-btn>
-            Сбрость по-умлочанию
+            {{ $t('themes.reset') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -125,58 +124,59 @@ interface themeColor {
   subtitle: string;
 }
 
-const colorTypes: themeColor[] = [
+const { t } = useI18n();
+const colorTypes = computed<themeColor[]>(() => [
   {
     value: 'primary',
-    title: 'Основной цвет',
-    subtitle: 'Основной цвет приложения'
+    title: t('themes.color_primary'),
+    subtitle: t('themes.color_primary_desc')
   },
   {
     value: 'secondary',
-    title: 'Вторичный цвет',
-    subtitle: 'Вторичный цвет приложения'
+    title: t('themes.color_secondary'),
+    subtitle: t('themes.color_secondary_desc')
   },
   {
     value: 'accent',
-    title: 'Акцентный цвет',
-    subtitle: 'Акцентный цвет приложения'
+    title: t('themes.color_accent'),
+    subtitle: t('themes.color_accent_desc')
   },
   {
     value: 'error',
-    title: 'Цвет ошибки',
-    subtitle: 'Цвет для отображения ошибок'
+    title: t('themes.color_error'),
+    subtitle: t('themes.color_error_desc')
   },
   {
     value: 'warning',
-    title: 'Цвет предупреждения',
-    subtitle: 'Цвет для отображения предупреждений'
+    title: t('themes.color_warning'),
+    subtitle: t('themes.color_warning_desc')
   },
   {
     value: 'info',
-    title: 'Информационный цвет',
-    subtitle: 'Цвет для отображения информационных сообщений'
+    title: t('themes.color_info'),
+    subtitle: t('themes.color_info_desc')
   },
   {
     value: 'success',
-    title: 'Цвет успеха',
-    subtitle: 'Цвет для отображения успешных операций'
+    title: t('themes.color_success'),
+    subtitle: t('themes.color_success_desc')
   },
   {
     value: 'background',
-    title: 'Цвет фона',
-    subtitle: 'Цвет фона приложения'
+    title: t('themes.color_background'),
+    subtitle: t('themes.color_background_desc')
   },
   {
     value: 'surface',
-    title: 'Цвет поверхности',
-    subtitle: 'Цвет поверхности приложения'
+    title: t('themes.color_surface'),
+    subtitle: t('themes.color_surface_desc')
   },
   {
     value: 'outline',
-    title: 'Цвет обводки',
-    subtitle: 'Цвет обводки элементов'
+    title: t('themes.color_outline'),
+    subtitle: t('themes.color_outline_desc')
   }
-];
+]);
 const theme = useTheme();
 const themeList = theme.themes;
 
@@ -200,7 +200,7 @@ function getThemeColors(theme: 'light' | 'dark') {
 
 
 const colorValues = ref(getThemeColors('light'));
-const selectedColorType = ref<themeColor>(colorTypes[0]!);
+const selectedColorType = ref<themeColor>(colorTypes.value[0]!);
 const currentColor = computed({
   get: () => {
     return colorValues.value[selectedColorType.value.value]
@@ -215,7 +215,7 @@ const selectedColorTypeComputed = computed({
     return [selectedColorType.value.value];
   },
   set(value: unknown[]) {
-    selectedColorType.value = colorTypes.find(item => item.value === value[0]) || colorTypes[0]!;
+    selectedColorType.value = colorTypes.value.find(item => item.value === value[0]) || colorTypes.value[0]!;
   }
 })
 

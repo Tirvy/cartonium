@@ -3,20 +3,20 @@
     <v-container class="d-flex justify-center">
       <v-card max-width="600px" width="600px">
         <v-card-title>
-          Список столов
+          {{ $t('tables.title') }}
         </v-card-title>
         <v-card-text>
           <v-table>
             <thead>
               <tr>
                 <td>
-                  Имя
+                  {{ $t('tables.name') }}
                 </td>
                 <td>
-                  Описание
+                  {{ $t('tables.description') }}
                 </td>
                 <td>
-                  На сколько человек
+                  {{ $t('tables.seats') }}
                 </td>
                 <td>
 
@@ -45,7 +45,7 @@
         <v-card-actions>
           <v-btn @click="newTable">
             <v-icon>mdi-plus</v-icon>
-            Добавить
+            {{ $t('tables.add') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -58,18 +58,18 @@
       <v-card-text>
         <v-row dense>
           <v-col cols="8">
-            <v-text-field label="Название*" v-model="editingTable.title" required></v-text-field>
+            <v-text-field :label="$t('tables.name_required')" v-model="editingTable.title" required></v-text-field>
           </v-col>
 
           <v-col cols="4">
-            <v-text-field hint="Для предупреждений" v-model="editingTable.peopleMax" :rules="[ruleIsNumber]"
-              label="На сколько человек"></v-text-field>
+            <v-text-field :hint="$t('tables.hint')" v-model="editingTable.peopleMax" :rules="[ruleIsNumber]"
+              :label="$t('tables.seats')"></v-text-field>
           </v-col>
 
         </v-row>
         <v-row>
           <v-col cols="12">
-            <v-text-field label="Описание" v-model="editingTable.description"></v-text-field>
+            <v-text-field :label="$t('tables.description')" v-model="editingTable.description"></v-text-field>
           </v-col>
         </v-row>
       </v-card-text>
@@ -90,6 +90,7 @@
 <script lang="ts" setup>
 const tables = ref<Table[]>([]);
 const currentClub: Ref<Club> = useState('club');
+const { t } = useI18n();
 import { ruleIsNumber } from '@/utils/rules.js';
 
 const dialogs = ref({
@@ -146,7 +147,7 @@ function newTable() {
 }
 
 const dialogTitle = computed(() => {
-  return editingTable.value?.id ? 'Редактирование стола' : 'Новый стол';
+  return editingTable.value?.id ? t('tables.edit_title') : t('tables.new_title');
 })
 
 async function saveTable() {

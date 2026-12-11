@@ -10,7 +10,7 @@
                     <v-spacer />
                     <v-col>
                         <NuxtLink to="./table">
-                            К виду для гостей
+                            {{ $t('gatherings.to_guest_view') }}
                         </NuxtLink>
                     </v-col>
                 </v-row>
@@ -22,13 +22,13 @@
 
                         </th>
                         <th class="text-left">
-                            Комментарий посетителя
+                            {{ $t('gatherings.visitor_comment') }}
                         </th>
                         <th class="text-left">
-                            Стол
+                            {{ $t('gatherings.table') }}
                         </th>
                         <th class="text-left">
-                            Комментарий админа
+                            {{ $t('gatherings.admin_comment') }}
                         </th>
                         <th></th>
                     </tr>
@@ -64,8 +64,8 @@
                 </tbody>
             </v-table>
             <v-empty-state v-else
-                text="Измените стартовую дату для поиска вверху или создайте новый сбор кнопкой '+' снизу-справа"
-                title="Не найдено сборов на эти даты" />
+                :text="$t('gatherings.empty_dates_text')"
+                :title="$t('gatherings.empty_dates_title')" />
         </v-container>
     </v-main>
 

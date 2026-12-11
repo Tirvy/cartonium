@@ -1,10 +1,10 @@
 <template>
     <v-card>
         <v-card-title>
-            Введите список игр, которые хотите добавить в коллекцию клуба
+            {{ $t('add_games.list.title') }}
         </v-card-title>
         <v-card-subtitle>
-            Названия игр должны быть разделены переводом строки. Не больше 100 за раз.
+            {{ $t('add_games.list.subtitle') }}
         </v-card-subtitle>
         <v-card-text>
             <v-textarea counter rows="14" class="w-100" row-height="12" label="games list" v-model="gamesList"
@@ -14,7 +14,7 @@
         <v-card-actions>
             <div>
                 <v-btn :disabled="!gamesList" @click="getGamesBaseInfo">
-                    Разобрать список
+                    {{ $t('add_games.list.parse') }}
                 </v-btn>
             </div>
         </v-card-actions>

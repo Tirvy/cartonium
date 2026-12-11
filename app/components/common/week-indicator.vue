@@ -23,7 +23,7 @@
 const props = defineProps<{
   date: Date
 }>();
-const dayjs = useDayjs()
+const dayjs = useLocalizedDayjs()
 
 const startDate = computed(() => {
   const startDate = dayjs(props.date).weekday(0);

@@ -5,12 +5,12 @@
         <v-row>
           <v-col>
             <v-btn to="./profile/schedules/list" variant="plain" :append-icon="'mdi-arrow-right-thin'">
-              График свободного времени</v-btn>
+              {{ $t('profile.free_time_schedule') }}</v-btn>
           </v-col>
         </v-row>
         <v-row>
           <v-col>
-            <v-switch v-model="isDarkTheme" label="Включить ночную тему"></v-switch>
+            <v-switch v-model="isDarkTheme" :label="$t('profile.dark_theme')"></v-switch>
           </v-col>
         </v-row>
         <v-row>
@@ -26,7 +26,7 @@
         <v-row>
           <v-col class="d-flex justify-center">
             <v-card-title>
-              Логин для админов
+              {{ $t('profile.admin_login') }}
             </v-card-title>
           </v-col>
         </v-row>

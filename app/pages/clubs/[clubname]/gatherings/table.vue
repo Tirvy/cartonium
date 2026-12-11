@@ -6,11 +6,10 @@
 
     <v-dialog v-model="dialog.guests" width="auto">
       <v-form @submit.prevent="guestsApply">
-        <v-card max-width="600" prepend-icon="mdi-account-group" title="Введите количество гостей">
+        <v-card max-width="600" prepend-icon="mdi-account-group" :title="$t('gatherings.guests_title')">
 
           <template v-slot:text>
-            Гости - это люди, которые придут с вами на сбор, но которые не хотят (или не могут) зайти в приложение и
-            присоединиться сами
+            {{ $t('gatherings.guests_description') }}
             <v-text-field :rules="[ruleIsNumber, ruleIsNotNegative, ruleLessThanMaxGuests]"
               v-model="guestsDialogNumber" autofocus>
 
@@ -18,7 +17,7 @@
           </template>
 
           <template v-slot:actions>
-            <v-btn text="Отмена" @click="dialog.guests = false"></v-btn>
+            <v-btn :text="$t('common.cancel')" @click="dialog.guests = false"></v-btn>
             <v-btn text="Ok" type="submit" v-if="gatheringToEdit" :disabled="guestsDialogSame"></v-btn>
           </template>
         </v-card>
@@ -28,14 +27,14 @@
     <v-dialog v-model="removaGatheringModal" width="auto">
       <v-card>
         <v-card-title>
-          Вы уверены что хотите отменить сбор на
+          {{ $t('gatherings.confirm_cancel') }}
           <p>
             "{{ gatheringToRemove?.ownName || gatheringToRemove?.gamebox.title }}"?
           </p>
         </v-card-title>
         <v-card-actions class="justify-end">
-          <v-btn @click="removeGatheringConfirmed" :loading="loading.removeDialogYes">Да</v-btn>
-          <v-btn @click="removaGatheringModal = false">Нет</v-btn>
+          <v-btn @click="removeGatheringConfirmed" :loading="loading.removeDialogYes">{{ $t('common.yes') }}</v-btn>
+          <v-btn @click="removaGatheringModal = false">{{ $t('common.no') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -46,6 +45,7 @@
 <script lang="ts" setup>
 import type { Gathering, GatheringWithGuests, GatheringsWithDates, GatheringComputedValue } from '#shared/types/frontend'
 import { useDate } from 'vuetify';
+const { t } = useI18n();
 const dateAdapter = useDate();
 const currentClub: Ref<Club> = useState('club');
 const { data: gatherings, refresh: updateGatherings, status: gatheringUpdateStatus } = await useLazyFetch<GatheringWithGuests[]>(
@@ -223,7 +223,7 @@ function ruleLessThanMaxGuests(value: string) {
   const availablePlaces = computedValue?.slotsAvailable ?? 0;
   const maxAvailableValue = myGuests + availablePlaces - 1;
   if (numValue > maxAvailableValue) {
-    return `Введите число меньше чем оставшееся число мест (${maxAvailableValue})`;
+    return t('gatherings.err_max_available', { max: maxAvailableValue });
   }
   return true;
 }

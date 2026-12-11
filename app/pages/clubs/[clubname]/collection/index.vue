@@ -23,7 +23,7 @@
                     <v-text-field v-model="filter.title" :label="$t('title')" clearable></v-text-field>
                 </v-list-item>
                 <v-list-item v-if="settings.collectionSearchRating">
-                    <v-text-field v-model="filter.minRating" :rules="[ruleIsNumber]" label="Рейтинг, min, 0 - 10"
+                    <v-text-field v-model="filter.minRating" :rules="[ruleIsNumber]" :label="$t('collection.rating_min')"
                         clearable></v-text-field>
                 </v-list-item>
                 <v-list-item v-if="settings.collectionSearchPlayers">
@@ -31,7 +31,7 @@
                         clearable></v-text-field>
                 </v-list-item>
                 <v-list-item v-if="settings.collectionSearchDuration">
-                    <v-text-field v-model="filter.maxPlaytime" :rules="[ruleIsNumber]" label="Время игры, max, часов"
+                    <v-text-field v-model="filter.maxPlaytime" :rules="[ruleIsNumber]" :label="$t('collection.playtime_max')"
                         clearable></v-text-field>
                 </v-list-item>
                 <v-list-item>

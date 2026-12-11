@@ -17,7 +17,7 @@
                 </v-card-subtitle>
                 <v-card-text>
                     <div class="mb-2">
-                        Участники ({{ slots }}):
+                        {{ $t('gatherings.participants', { slots }) }}
                     </div>
                     <p v-for="guest in props.gathering.guests" :key="guest.imageUrl" class="mb-2">
                         <user-avatar :value="guest" class="mb-1 select-none"></user-avatar>
@@ -35,14 +35,14 @@
         </div>
         <v-card-actions v-if="user?.id">
             <v-btn @click="emit('guestSet', props.gathering.id, 1)" :disabled="!gatheringComputedValue.canJoin">
-                Присоединиться
+                {{ $t('gatherings.join') }}
             </v-btn>
             <v-btn @click="emit('showDialogGuests', props.gathering)"
                 :disabled="!props.gatheringComputedValue.canAddGuests && !props.gatheringComputedValue.hasMyGuests">
-                {{ props.gatheringComputedValue.hasMyGuests ? 'Изменить гостей' : 'Добавить гостей' }}
+                {{ props.gatheringComputedValue.hasMyGuests ? $t('gatherings.change_guests') : $t('gatherings.add_guests') }}
             </v-btn>
             <v-btn @click="emit('guestSet', props.gathering.id, 0)" :disabled="!props.gatheringComputedValue.canLeave">
-                Покинуть сбор
+                {{ $t('gatherings.leave') }}
             </v-btn>
             <v-spacer />
 
@@ -63,19 +63,19 @@
                         <v-col cols="12">
                             <v-btn variant="outlined" @click="emit('guestSet', props.gathering.id, 1)"
                                 :disabled="!gatheringComputedValue.canJoin">
-                                Присоединиться
+                                {{ $t('gatherings.join') }}
                             </v-btn>
                         </v-col>
                         <v-col cols="12">
                             <v-btn variant="outlined" @click="emit('showDialogGuests', props.gathering)"
                                 :disabled="!props.gatheringComputedValue.canAddGuests && !props.gatheringComputedValue.hasMyGuests">
-                                {{ props.gatheringComputedValue.hasMyGuests ? 'Изменить гостей' : 'Добавить гостей' }}
+                                {{ props.gatheringComputedValue.hasMyGuests ? $t('gatherings.change_guests') : $t('gatherings.add_guests') }}
                             </v-btn>
                         </v-col>
                         <v-col cols="12">
                             <v-btn variant="outlined" @click="emit('guestSet', props.gathering.id, 0)"
                                 :disabled="!props.gatheringComputedValue.canLeave">
-                                Покинуть сбор
+                                {{ $t('gatherings.leave') }}
                             </v-btn>
                         </v-col>
                     </v-row>
@@ -110,7 +110,7 @@
 
             </div>
             <v-card-text v-if="props.gathering.commentOwner">
-                <v-textarea v-model="props.gathering.commentOwner" auto-grow readonly label="Комментарий хоста"
+                <v-textarea v-model="props.gathering.commentOwner" auto-grow readonly :label="$t('gatherings.host_comment')"
                     rows="1"></v-textarea>
             </v-card-text>
         </div>
@@ -149,14 +149,14 @@
         </div>
         <v-card-actions v-if="user?.id">
             <v-btn @click="emit('guestSet', props.gathering.id, 1)" :disabled="!gatheringComputedValue.canJoin">
-                Присоединиться
+                {{ $t('gatherings.join') }}
             </v-btn>
             <v-btn @click="emit('showDialogGuests', props.gathering)"
                 :disabled="!props.gatheringComputedValue.canAddGuests && !props.gatheringComputedValue.hasMyGuests">
-                {{ props.gatheringComputedValue.hasMyGuests ? 'Изменить гостей' : 'Добавить гостей' }}
+                {{ props.gatheringComputedValue.hasMyGuests ? $t('gatherings.change_guests') : $t('gatherings.add_guests') }}
             </v-btn>
             <v-btn @click="emit('guestSet', props.gathering.id, 0)" :disabled="!props.gatheringComputedValue.canLeave">
-                Покинуть сбор
+                {{ $t('gatherings.leave') }}
             </v-btn>
             <v-spacer />
 
@@ -175,19 +175,19 @@
                         <v-col cols="12">
                             <v-btn variant="outlined" @click="emit('guestSet', props.gathering.id, 1)"
                                 :disabled="!gatheringComputedValue.canJoin">
-                                Присоединиться
+                                {{ $t('gatherings.join') }}
                             </v-btn>
                         </v-col>
                         <v-col cols="12">
                             <v-btn variant="outlined" @click="emit('showDialogGuests', props.gathering)"
                                 :disabled="!props.gatheringComputedValue.canAddGuests && !props.gatheringComputedValue.hasMyGuests">
-                                {{ props.gatheringComputedValue.hasMyGuests ? 'Изменить гостей' : 'Добавить гостей' }}
+                                {{ props.gatheringComputedValue.hasMyGuests ? $t('gatherings.change_guests') : $t('gatherings.add_guests') }}
                             </v-btn>
                         </v-col>
                         <v-col cols="12">
                             <v-btn variant="outlined" @click="emit('guestSet', props.gathering.id, 0)"
                                 :disabled="!props.gatheringComputedValue.canLeave">
-                                Покинуть сбор
+                                {{ $t('gatherings.leave') }}
                             </v-btn>
                         </v-col>
                     </v-row>
@@ -225,7 +225,7 @@
 
             </div>
             <v-card-text v-if="props.gathering.commentOwner">
-                <v-textarea v-model="props.gathering.commentOwner" auto-grow readonly label="Комментарий хоста"
+                <v-textarea v-model="props.gathering.commentOwner" auto-grow readonly :label="$t('gatherings.host_comment')"
                     rows="1"></v-textarea>
             </v-card-text>
         </div>
@@ -243,9 +243,9 @@
                     <span v-if="gatheringComputedValue.myGuests">
                         <v-icon icon="mdi-checkbox-marked-circle-outline" class="ml-6" color="success"
                             size="16"></v-icon>
-                        Вы записаны
+                        {{ $t('gatherings.you_are_registered') }}
                         <span v-if="gatheringComputedValue.myGuests > 1">
-                            (+ {{ gatheringComputedValue.myGuests - 1 }} ваш(их) гост(ь/ей))
+                            {{ $t('gatherings.your_guests', { count: gatheringComputedValue.myGuests - 1 }) }}
                         </span>
                     </span>
                 </v-card-subtitle>
@@ -310,7 +310,7 @@ const linkToItem = computed(() => {
 })
 
 // -- date calculation start
-const dayjs = useDayjs()
+const dayjs = useLocalizedDayjs()
 const date = computed(() => {
     const value = dayjs(props.gathering.startDate);
     const time = value.format('HH:mm');

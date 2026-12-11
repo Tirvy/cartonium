@@ -15,7 +15,7 @@
         <v-fab location="bottom start" :to="{ name: 'gatherings-table-list' }" app size="large" variant="outlined"
             order="1">
             <v-icon icon="mdi-format-list-checkbox"></v-icon>
-            <v-tooltip activator="parent" location="end">К списку сборов</v-tooltip>
+            <v-tooltip activator="parent" location="end">{{ $t('gatherings.back_to_list_tooltip') }}</v-tooltip>
         </v-fab>
     </v-container>
 </template>
@@ -32,6 +32,7 @@ const emits = defineEmits(['gatheringEdit', 'gatheringRemove', 'showDialogGuests
 const currentClub: Ref<Club> = useState('club');
 
 const route = useRoute();
+const { t, locale } = useI18n();
 const gatheringId = Number(route.params.id) || 0;
 
 const gathwd = computed<GatheringWithGuests | undefined>(() => {
@@ -72,9 +73,9 @@ function setHead() {
         return;
     }
     const gathering = gathwd.value;
-    const ogTitle = `Собираю "${gathering.gamebox?.title || gathering.ownTitle}"`;
-    const date = new Date(gathering.startDate).toLocaleString('ru');
-    const ogDescription = `Присоединяйтесь ${date} в клубе ${currentClub.value.title}`;
+    const ogTitle = t('gatherings.og_title', { title: gathering.gamebox?.title || gathering.ownTitle });
+    const date = new Date(gathering.startDate).toLocaleString(locale.value);
+    const ogDescription = t('gatherings.og_description', { date, club: currentClub.value.title });
     const ogImage = gathering.gamebox?.photoUrl;
     const ogUrl = `${route.fullPath}`;
     // const ogUrl = new URL(route.fullPath, window?.location.origin).href;
@@ -82,7 +83,7 @@ function setHead() {
     useSeoMeta({
         ogType: 'website',
         ogSiteName: 'Cartonis',
-        ogLocale: 'ru',
+        ogLocale: locale.value,
         description: ogDescription,
         ogTitle: ogTitle,
         ogUrl: ogUrl,

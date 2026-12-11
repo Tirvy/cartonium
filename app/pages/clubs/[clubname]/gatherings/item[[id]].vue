@@ -7,11 +7,11 @@
                     <v-form @submit.prevent="saveGathering" v-model="formIsValid">
                         <v-row>
                             <v-col>
-                                <v-date-input label="Дата" prepend-icon="" prepend-inner-icon="$calendar"
+                                <v-date-input :label="$t('gathering.date')" prepend-icon="" prepend-inner-icon="$calendar"
                                     v-model="startDate" :allowed-dates="dateIsTodayOnward" hide-actions></v-date-input>
                             </v-col>
                             <v-col>
-                                <v-text-field v-maska:[timeMaskOptions] placeholder="12:30" label="Время"
+                                <v-text-field v-maska:[timeMaskOptions] placeholder="12:30" :label="$t('gathering.time')"
                                     v-model="startTime" :rules="[ruleIsTime]"></v-text-field>
                             </v-col>
                         </v-row>
@@ -20,17 +20,17 @@
                                 <v-btn-toggle v-model="gameboxSource" variant="outlined" mandatory divided rounded
                                     class="w-100">
                                     <v-btn value="club" class="flex-grow-1">
-                                        Игра клуба
+                                        {{ $t('gathering.club_game') }}
                                     </v-btn>
 
                                     <v-btn value="own" class="flex-grow-1">
-                                        Своя игра
+                                        {{ $t('gathering.own_game') }}
                                     </v-btn>
                                 </v-btn-toggle>
                             </v-col>
                             <v-col cols="12" v-show="gameboxSource === 'club'">
                                 <v-autocomplete v-model="gameboxForGathering" :items="gameboxesSearchList || []"
-                                    color="blue-grey-lighten-2" item-title="title" item-value="id" label="Выберите игру"
+                                    color="blue-grey-lighten-2" item-title="title" item-value="id" :label="$t('gathering.choose_game')"
                                     :eager="true" @update:model-value="updatePeopleCount">
                                     <template v-slot:chip="{ props, item }">
                                         <v-chip v-bind="props" :prepend-avatar="item.raw.photoUrl"
@@ -45,21 +45,20 @@
                             </v-col>
                             <v-col cols="12" v-show="gameboxSource === 'own'">
                                 <p>
-                                    Если в списке нет нужной игры, то вы можете сами указать название игры/встречи
-                                    здесь.
+                                    {{ $t('gathering.own_game_hint') }}
                                 </p>
-                                <v-text-field label="Название сбора" v-model="ownGatheringName"></v-text-field>
+                                <v-text-field :label="$t('gathering.name')" v-model="ownGatheringName"></v-text-field>
                             </v-col>
                         </v-row>
                         <v-row>
                             <v-col>
-                                <v-text-field label="Максимум человек" v-model="guestsMax" :rules="[ruleIsNumber]"
+                                <v-text-field :label="$t('gathering.max_people')" v-model="guestsMax" :rules="[ruleIsNumber]"
                                     @input="isGuestsMaxDirty = true"></v-text-field>
                             </v-col>
                         </v-row>
                         <v-row>
                             <v-col>
-                                <v-textarea label="Комментарий (виден всем)" v-model="commentOwner"
+                                <v-textarea :label="$t('gathering.comment_public')" v-model="commentOwner"
                                     :disabled="!publicGathering"></v-textarea>
                             </v-col>
                         </v-row>
@@ -70,12 +69,12 @@
                             </v-row>
                             <v-row>
                                 <v-card-title>
-                                    Админская часть (не видно гостям)
+                                    {{ $t('gathering.admin_section') }}
                                 </v-card-title>
                             </v-row>
                             <v-row>
                                 <v-col>
-                                    <v-autocomplete label="Стол" v-model="table" :items="tables || []" item-value="id">
+                                    <v-autocomplete :label="$t('gathering.table')" v-model="table" :items="tables || []" item-value="id">
                                         <template v-slot:item="{ props, item }">
                                             <v-list-item v-bind="props" :subtitle="item.raw.description"
                                                 :title="item.raw.title"></v-list-item>
@@ -85,13 +84,13 @@
                             </v-row>
                             <v-row>
                                 <v-col>
-                                    <v-textarea label="Комментарий админов" v-model="commentClub"></v-textarea>
+                                    <v-textarea :label="$t('gathering.admin_comment')" v-model="commentClub"></v-textarea>
                                 </v-col>
                             </v-row>
                         </template>
                         <v-row>
                             <v-col class="d-flex justify-end">
-                                <v-btn type="submit" :loading="loaders.save">сохранить</v-btn>
+                                <v-btn type="submit" :loading="loaders.save">{{ $t('common.save') }}</v-btn>
                             </v-col>
                         </v-row>
 
@@ -104,6 +103,7 @@
 
 <script setup lang="ts">
 const { clubPermissions } = useClubPermissions();
+const { t } = useI18n();
 const currentClub: Ref<Club> = useState('club');
 const reservingAvailable = currentClub.value.guestCanReserve;
 const ownGatheringNameAvailable = currentClub.value.guestCanGatherOwn;
@@ -170,7 +170,7 @@ function dateIsTodayOnward(date: unknown) {
 }
 function ruleLessThanTotal(val: string) {
     if ((+val + 1) > +guestsMax.value) {
-        return 'Не может быть больше общего числа гостей'
+        return t('gathering.err_max_guests')
     }
     return true;
 }

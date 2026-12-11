@@ -10,17 +10,17 @@
       <template v-if="mode === 'guest'">
         <v-list-item>
           <v-btn @click="emit('join')" :disabled="!canJoin">
-            Присоединиться
+            {{ $t('gatherings.join') }}
           </v-btn>
         </v-list-item>
         <v-list-item>
           <v-btn @click="emit('guests')" :disabled="!canAddGuests && !hasMyGuests">
-            {{ hasMyGuests ? 'Изменить гостей' : 'Добавить гостей' }}
+            {{ hasMyGuests ? $t('gatherings.change_guests') : $t('gatherings.add_guests') }}
           </v-btn>
         </v-list-item>
         <v-list-item>
           <v-btn @click="emit('leave')" :disabled="!canLeave">
-            Покинуть сбор
+            {{ $t('gatherings.leave') }}
           </v-btn>
         </v-list-item>
       </template>
@@ -29,12 +29,12 @@
         <v-divider v-if="mode === 'guest'" class="mt-1 mb-1" />
         <v-list-item>
           <v-btn @click="emit('edit')">
-            Редактировать
+            {{ $t('common.edit') }}
           </v-btn>
         </v-list-item>
         <v-list-item>
           <v-btn @click="emit('remove')">
-            Удалить
+            {{ $t('common.delete') }}
           </v-btn>
         </v-list-item>
       </template>

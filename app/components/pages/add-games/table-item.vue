@@ -1,13 +1,13 @@
 <template>
     <div>
-        <v-select label="варианты" :items="selectorVariants" :model-value="selectedItemName"
+        <v-select :label="$t('add_games.variants')" :items="selectorVariants" :model-value="selectedItemName"
             @update:model-value="selectVariant" :loading="props.loading"></v-select>
         <v-img style="max-height: 120px;" v-if="source === 'tesera'" :src="selectedItem?.photoUrl"></v-img>
         <div v-if="selectedItem?.year">
             year: {{ selectedItem?.year }}
         </div>
         <div v-if="selectedItem?.titles">
-            Альтернативные имена
+            {{ $t('add_games.alt_names') }}
             <v-icon color="info" size="small" icon="mdi-information" end />
             <v-tooltip activator="parent" location="bottom">{{ selectedItem?.titles }}</v-tooltip>
         </div>

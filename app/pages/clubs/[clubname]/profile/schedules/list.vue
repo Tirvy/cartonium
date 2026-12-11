@@ -6,11 +6,10 @@
           <v-col>
             <v-card>
               <v-card-title>
-                Здесь вы можете создавать расписание своего свободного времени и вместе в друзьями находить удобные даты
-                для встреч
+                {{ $t('schedules.intro') }}
               </v-card-title>
               <v-card-actions>
-                <v-btn prepend-icon="mdi-plus" to="./schedules/item">Создать расписание</v-btn>
+                <v-btn prepend-icon="mdi-plus" to="./schedules/item">{{ $t('schedules.create') }}</v-btn>
               </v-card-actions>
             </v-card>
           </v-col>
@@ -24,7 +23,7 @@
         </template>
 
         <template v-else-if="getSchedulesStatus === 'error' || (schedules?.length || 0) < 1">
-          Не найдено созданных вами расписаний
+          {{ $t('schedules.none') }}
         </template>
 
         <template v-if="getSchedulesStatus === 'success' && (schedules?.length || 0) > 0">

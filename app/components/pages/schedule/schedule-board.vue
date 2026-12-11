@@ -54,7 +54,7 @@ import { useDisplay } from 'vuetify';
 import type { Dayjs } from 'dayjs';
 const { mobile } = useDisplay();
 const daySlideNumber = ref(0);
-const dayjs = useDayjs();
+const dayjs = useLocalizedDayjs();
 const defaultSegmentSize = 60; //minutes
 const segmentsInDay = 24 * 60 / defaultSegmentSize;
 const defaultWeekLength = 7;

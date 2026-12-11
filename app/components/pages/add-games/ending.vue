@@ -1,11 +1,11 @@
 <template>
     <v-card>
-        <v-empty-state title="Игры добавлены"
-            text="Уже через пару секунд появятся в списке коллекции клуба" />
+        <v-empty-state :title="$t('add_games.ending.title')"
+            :text="$t('add_games.ending.text')" />
         <v-card-actions>
             <nuxt-link :to="'../collection'">
                 <v-btn>
-                    вернуться к коллекции
+                    {{ $t('add_games.ending.back') }}
                 </v-btn>
             </nuxt-link>
         </v-card-actions>

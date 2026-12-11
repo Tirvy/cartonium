@@ -1,10 +1,10 @@
 <template>
     <v-card>
         <v-card-title>
-            Добавляем недостающие игры в бд
+            {{ $t('add_games.missing.title') }}
         </v-card-title>
         <v-card-subtitle>
-            Для каждой игры выберете её на тесере и бгг. Если их там нет - выбирайте "----" или снимайте галочку
+            {{ $t('add_games.missing.subtitle') }}
         </v-card-subtitle>
         <v-card-text>
             <v-btn-toggle v-if="false" v-model="tableSourceChosen" variant="outlined" color="primary" shaped mandatory>
@@ -19,18 +19,18 @@
 
                         </td>
                         <td rowspan="2" class="name-column">
-                            Введенное имя
+                            {{ $t('add_games.missing.entered_name') }}
                         </td>
                         <td colspan="2">
-                            Нет в БД
+                            {{ $t('add_games.missing.not_in_db') }}
                         </td>
                     </tr>
                     <tr>
                         <td>
-                            Игра с тесеры
+                            {{ $t('add_games.missing.from_tesera') }}
                         </td>
                         <td>
-                            Игра с бгг
+                            {{ $t('add_games.missing.from_bgg') }}
                         </td>
                     </tr>
                 </thead>
@@ -44,15 +44,15 @@
                                 <v-textarea v-model="gameInfo.preciseSearch" :label="gameInfo.name"></v-textarea>
                             </div>
                             <div>
-                                Переподтянуть:
+                                {{ $t('add_games.missing.reload') }}
                                 <v-icon color="info" size="small" icon="mdi-information" end />
                                 <v-tooltip activator="parent" location="bottom">
-                                    Если нет нужной игры - введите сверху название и нажмите кнопку внизу чтобы перезапустить поиск
+                                    {{ $t('add_games.missing.reload_hint') }}
                                 </v-tooltip>
                             </div>
                             <div>
-                                <v-btn @click="emit('search', gameInfo, 'tesera')"> Тесеру</v-btn>
-                                <v-btn @click="emit('search', gameInfo, 'bgg')"> БГГ</v-btn>
+                                <v-btn @click="emit('search', gameInfo, 'tesera')"> {{ $t('add_games.missing.search_tesera') }}</v-btn>
+                                <v-btn @click="emit('search', gameInfo, 'bgg')"> {{ $t('add_games.missing.search_bgg') }}</v-btn>
                             </div>
                         </td>
                         <td class="cell-game-thing">
@@ -73,7 +73,7 @@
         <v-card-actions>
             <div>
                 <v-btn @click="getGameBoxData">
-                    Получить данные от внешних бд
+                    {{ $t('add_games.missing.get_external') }}
                 </v-btn>
             </div>
         </v-card-actions>
@@ -129,21 +129,22 @@ function getGameBoxData() {
 
 
 // table data
-const dataSources = ref([
+const { t } = useI18n();
+const dataSources = computed(() => [
     {
-        title: 'Все',
+        title: t('add_games.sources.all'),
         alias: 'all',
     },
     {
-        title: 'Успешные',
+        title: t('add_games.sources.ok'),
         alias: 'ok',
     },
     {
-        title: 'Ошибки',
+        title: t('add_games.sources.errors'),
         alias: 'error',
     }
 ]);
-const tableSourceChosen = ref(dataSources.value[0] ?? { title: 'Все', alias: 'all' });
+const tableSourceChosen = ref({ title: t('add_games.sources.all'), alias: 'all' });
 
 const gamesListFormattedFilteredHashed: any = computed(() => {
     return {

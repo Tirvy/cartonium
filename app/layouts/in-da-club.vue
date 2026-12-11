@@ -58,7 +58,7 @@
 
     <v-snackbar v-if="showAdminMobileWarning" :model-value="true" color="info" order="10" variant="flat" location="top"
       timeout="1500" timer="true" z-index="999">
-      В мобильной версии админские разделы ограничены
+      {{ $t('layout.admin_sections_limited') }}
     </v-snackbar>
 
     <pages-cookie-asker :avatar="clubAvatar.pictureUrl" />

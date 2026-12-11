@@ -5,59 +5,58 @@
         <v-list>
           <v-list-item>
             <NuxtLink to="./settings/themes">
-              Настройка цветовой темы
+              {{ $t('settings.theme') }}
             </NuxtLink>
           </v-list-item>
           <v-list-item>
             <NuxtLink to="./settings/tables">
-              Настройка столов в клубе
+              {{ $t('settings.tables') }}
             </NuxtLink>
           </v-list-item>
         </v-list>
         <v-card>
           <v-card-title>
-            Общие настройки
+            {{ $t('settings.general') }}
           </v-card-title>
           <v-card-text>
             <v-list>
               <v-list-item>
-                <v-text-field label="Телефоны для бронирования (через запятую ,)"
+                <v-text-field :label="$t('settings.reservation_phones')"
                   v-model="reservationPhones"></v-text-field>
               </v-list-item>
               <v-list-item>
-                <v-text-field label="Ссылки для бронирования (через запятую ,)"
+                <v-text-field :label="$t('settings.reservation_links')"
                   v-model="reservationLinks"></v-text-field>
               </v-list-item>
               <v-list-item>
                 <v-list-item-subtitle>
-                  Если не указаны ни телефон ни ссылки, то считается что админы автобронируют стол под созданную игру.
+                  {{ $t('settings.reservation_hint') }}
                 </v-list-item-subtitle>
 
                 <v-list-item-subtitle>
-                  Вы всё ещё можете писать людям в личку, что "простите, места нет, блаблабла". Но это под вашу
-                  ответственность.
+                  {{ $t('settings.reservation_hint_2') }}
                 </v-list-item-subtitle>
               </v-list-item>
               <v-divider></v-divider>
               <v-list-item>
-                <v-switch label="Разрешить создавать свои игры" color="primary" v-model="guestCanGatherOwn"></v-switch>
+                <v-switch :label="$t('settings.allow_own_games')" color="primary" v-model="guestCanGatherOwn"></v-switch>
               </v-list-item>
               <v-list-item>
-                <v-switch label="Поиск в коллекции по рейтингу" color="primary"
+                <v-switch :label="$t('settings.search_by_rating')" color="primary"
                   v-model="collectionSearchRating"></v-switch>
               </v-list-item>
               <v-list-item>
-                <v-switch label="Поиск в коллекции по кол-ву игроков" color="primary"
+                <v-switch :label="$t('settings.search_by_players')" color="primary"
                   v-model="collectionSearchPlayers"></v-switch>
               </v-list-item>
               <v-list-item>
-                <v-switch label="Поиск в коллекции по длительности" color="primary"
+                <v-switch :label="$t('settings.search_by_duration')" color="primary"
                   v-model="collectionSearchDuration"></v-switch>
               </v-list-item>
             </v-list>
           </v-card-text>
           <v-card-actions>
-            <v-btn :loading="saving" @click="saveChanges">Сохранить изменения</v-btn>
+            <v-btn :loading="saving" @click="saveChanges">{{ $t('settings.save_changes') }}</v-btn>
           </v-card-actions>
         </v-card>
       </v-sheet>

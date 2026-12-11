@@ -14,7 +14,7 @@
               </tr>
               <tr>
                 <td v-for="variant in buttonVaritants" :key="variant">
-                  <v-btn :variant="variant">котики</v-btn>
+                  <v-btn :variant="variant">{{ $t('dev.ui_kit.button_label') }}</v-btn>
                 </td>
               </tr>
             </tbody>

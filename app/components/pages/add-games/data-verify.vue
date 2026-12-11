@@ -1,7 +1,7 @@
 <template>
     <v-card>
         <v-card-title>
-            Отправляем новые игры в бд
+            {{ $t('add_games.verify.title') }}
         </v-card-title>
         <v-card-text>
             <v-data-table select-strategy="all" items-per-page="-1" v-model="selected"
@@ -11,7 +11,7 @@
         <v-card-actions>
             <div>
                 <v-btn @click="sendGameboxesToDb" :loading="loading">
-                    Отправить в супабейз
+                    {{ $t('add_games.verify.send') }}
                 </v-btn>
             </div>
         </v-card-actions>

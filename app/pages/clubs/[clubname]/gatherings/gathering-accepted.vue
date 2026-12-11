@@ -82,7 +82,7 @@
                     </v-avatar>
                   </template>
                   <v-list-item-title>
-                    Комментарий
+                    {{ $t('gatherings.comment') }}
                   </v-list-item-title>
                   <v-list-item-subtitle>
                     {{ lastGathering.commentOwner }}
@@ -94,14 +94,14 @@
               <v-list>
                 <v-list-item>
                   <v-list-item-title>
-                    Забронировать стол можно так
+                    {{ $t('gatherings.reservation_title') }}
                   </v-list-item-title>
                 </v-list-item>
 
                 <template v-if="currentClub.reservationLinks.length">
                   <v-list-item>
                     <v-list-item-subtitle>
-                      По ссылк{{ currentClub.reservationPhones.length > 1 ? 'ам' : 'е' }}
+                      {{ currentClub.reservationLinks.length > 1 ? $t('gatherings.by_links') : $t('gatherings.by_link') }}
                     </v-list-item-subtitle>
                     <nuxt-link v-for="item in currentClub.reservationLinks" :to="item">{{ item }}</nuxt-link>
                   </v-list-item>
@@ -110,14 +110,14 @@
                 <template v-if="currentClub.reservationPhones.length">
                   <v-list-item>
                     <v-list-item-subtitle>
-                      По телефон{{ currentClub.reservationPhones.length > 1 ? 'ам' : 'у' }}
+                      {{ currentClub.reservationPhones.length > 1 ? $t('gatherings.by_phones') : $t('gatherings.by_phone') }}
                     </v-list-item-subtitle>
                     <nuxt-link v-for="item in currentClub.reservationPhones" :to="`tel:${item}`">+{{ item }}</nuxt-link>
                   </v-list-item>
                 </template>
                 <v-list-item>
                   <p>
-                    Информацию можно подглянуть на вкладке "о клубе" внизу страницы
+                    {{ $t('gatherings.reservation_info_hint') }}
                   </p>
                 </v-list-item>
               </v-list>
