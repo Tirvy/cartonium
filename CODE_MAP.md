@@ -76,6 +76,7 @@ FN: defineNuxtRouteMiddleware(to) | ....
 FILE: app/middleware/club-admin-reroute.global.ts | ROLE: /admin* requires global admin
 FN: defineNuxtRouteMiddleware(to, from) | ....
 FILE: app/plugins/maska.ts | ROLE: registers v-maska
+FILE: app/plugins/vuetify-locale.ts | ROLE: restores Vuetify en/ru locale packs, en fallback, syncs with i18n
 FILE: app/utils/helpers.ts | ROLE: id-hash + JSON guard
 FN: listToHashed(sortSource) | ....
 FN: isJson(element) | ....
@@ -85,9 +86,8 @@ FN: ruleIsNotNegative(value) | ....
 FN: ruleIsTime(value) | ....
 FILE: app/utils/gamebox-picture-get.ts | ROLE: local /images/gamebox-pics/:id else Tesera photoUrl
 FN: gameboxPictureGet(gamebox) | ....
-
-## APP — DATA
-FILE: app/data/legal.ts | ROLE: localized privacy policy + terms of use content (ru/en/ka)
+FILE: app/utils/ogLocale.ts | ROLE: map app locale codes to OpenGraph locale names
+FN: ogLocaleFor(locale) | ....
 
 ## APP — COMPOSABLES
 FILE: app/composables/useAuthUser.ts | ROLE: typed session user (AuthUser | null)
@@ -110,6 +110,9 @@ FILE: app/composables/useUpdateClubData.ts | ROLE: fetch Club by urlName
 FN: useUpdateClubData() → (clubname) => Club | null
 FILE: app/composables/useLocalizedDayjs.ts | ROLE: dayjs factory bound to active i18n locale (SSR-safe)
 FN: useLocalizedDayjs() → (date?) => Dayjs
+
+## APP — DATA
+FILE: app/data/legal.ts | ROLE: localized privacy policy + terms of use content (ru/en/ka)
 
 ## APP — PAGES
 FILE: app/pages/index.vue | ROLE: / landing; logged-in → default club gatherings

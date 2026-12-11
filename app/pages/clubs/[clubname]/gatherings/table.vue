@@ -118,6 +118,7 @@ const gatheringsWithDates = computed<GatheringsWithDates[]>(() => {
     (gatheringsHashedByDate.value[key] || []).forEach(gathering => {
       ret.push({
         type: 'gathering',
+        // TODO: time is hardcoded to 24-hour; make it locale-aware.
         date: dateAdapter.format(dateAdapter.date(gathering.startDate), 'fullTime24h').slice(0, 5),
         dateObj: new Date(key),
         gathering: gathering

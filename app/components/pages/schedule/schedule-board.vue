@@ -63,6 +63,7 @@ const timeNames = computed(() => {
   let iteratingDatetime = dayjs(props.startDate).startOf('day');
   const ret = [];
   for (let i = 0; i < segmentsInDay; ++i) {
+    // TODO: time is hardcoded to 24-hour; make it locale-aware.
     ret.push(iteratingDatetime.format('HH:mm'));
     iteratingDatetime = iteratingDatetime.add(defaultSegmentSize, 'minutes');
   }

@@ -220,6 +220,7 @@ onMounted(async () => {
             navigateTo('./not-found');
         } else {
             startDate.value = dateAdapter.date(foundGathering.value.startDate) as DateIOFormats;
+            // TODO: time is hardcoded to 24-hour; make it locale-aware.
             startTime.value = dateAdapter.format(startDate.value, 'fullTime24h');
             guestsMax.value = foundGathering.value.guestsMax + '';
             commentOwner.value = foundGathering.value.commentOwner;

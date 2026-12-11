@@ -313,6 +313,7 @@ const linkToItem = computed(() => {
 const dayjs = useLocalizedDayjs()
 const date = computed(() => {
     const value = dayjs(props.gathering.startDate);
+    // TODO: time is hardcoded to 24-hour; make it locale-aware.
     const time = value.format('HH:mm');
     return {
         time,

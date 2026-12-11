@@ -26,6 +26,7 @@
 const route = useRoute();
 const dayjs = useLocalizedDayjs();
 const { t } = useI18n();
+// TODO: date order is hardcoded (DD.MM); make it locale-aware.
 const initialScheduleName = t('schedules.default_name', { date: dayjs(new Date()).format('DD.MM') });
 const startDate = dayjs(new Date()).weekday(0);
 const loaders = ref({

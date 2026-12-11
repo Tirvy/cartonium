@@ -33,6 +33,8 @@ const currentClub: Ref<Club> = useState('club');
 
 const route = useRoute();
 const { t, locale } = useI18n();
+const requestURL = useRequestURL();
+
 const gatheringId = Number(route.params.id) || 0;
 
 const gathwd = computed<GatheringWithGuests | undefined>(() => {
@@ -77,13 +79,12 @@ function setHead() {
     const date = new Date(gathering.startDate).toLocaleString(locale.value);
     const ogDescription = t('gatherings.og_description', { date, club: currentClub.value.title });
     const ogImage = gathering.gamebox?.photoUrl;
-    const ogUrl = `${route.fullPath}`;
-    // const ogUrl = new URL(route.fullPath, window?.location.origin).href;
+    const ogUrl = new URL(route.fullPath, requestURL.origin).href;
 
     useSeoMeta({
+        title: ogTitle,
         ogType: 'website',
         ogSiteName: 'Cartonis',
-        ogLocale: locale.value,
         description: ogDescription,
         ogTitle: ogTitle,
         ogUrl: ogUrl,
