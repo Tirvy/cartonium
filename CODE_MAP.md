@@ -86,6 +86,9 @@ FN: ruleIsTime(value) | ....
 FILE: app/utils/gamebox-picture-get.ts | ROLE: local /images/gamebox-pics/:id else Tesera photoUrl
 FN: gameboxPictureGet(gamebox) | ....
 
+## APP — DATA
+FILE: app/data/legal.ts | ROLE: localized privacy policy + terms of use content (ru/en/ka)
+
 ## APP — COMPOSABLES
 FILE: app/composables/useAuthUser.ts | ROLE: typed session user (AuthUser | null)
 FN: useAuthUser() → ComputedRef<AuthUser | null>
@@ -110,6 +113,8 @@ FN: useLocalizedDayjs() → (date?) => Dayjs
 
 ## APP — PAGES
 FILE: app/pages/index.vue | ROLE: / landing; logged-in → default club gatherings
+FILE: app/pages/privacy-policy.vue | ROLE: /privacy-policy localized legal page
+FILE: app/pages/terms-of-use.vue | ROLE: /terms-of-use localized legal page
 FILE: app/pages/confirm.vue | ROLE: /confirm redirects when session exists
 FILE: app/pages/admin/index.vue | ROLE: /admin global-admin hub
 FILE: app/pages/admin/gameboxes.vue | ROLE: /admin/gameboxes paginated gamebox CRUD
@@ -162,6 +167,7 @@ FN: signInWithEmail() | ....
 FILE: app/components/common/signInButton.vue | ROLE: app-bar “Sign in” button + dialog with Telegram/email options
 FILE: app/components/common/telegramLoginButton.vue | ROLE: loads telegram-login.js, opens OIDC popup, POSTs id_token
 FILE: app/components/common/week-indicator.vue | ROLE: week strip highlighting target day
+FILE: app/components/common/legal-document.vue | ROLE: renders a localized legal document
 FILE: app/components/pages/cookie/asker.client.vue | ROLE: cookie-consent banner (client-only)
 FILE: app/components/pages/gatherings/table-item.vue | ROLE: gathering card (minimal/compact/full)
 FILE: app/components/pages/gatherings/gathering-actions-menu.vue | ROLE: owner/guest action menu

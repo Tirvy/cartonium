@@ -68,7 +68,8 @@ const dialog = ref(false);
 const cookieBasic = ref("");
 const cookiePerformance = ref("");
 const cookiePerformaceEditing = ref(true);
-const policyLink = '/privacy-policy.html';
+const localePath = useLocalePath();
+const policyLink = computed(() => localePath('/privacy-policy'));
 
 const { mobile } = useDisplay();
 

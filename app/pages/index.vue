@@ -153,9 +153,14 @@
         <v-spacer></v-spacer>
         <v-col>
           <v-row>
-            <v-col>
-              <nuxt-link to="/privacy-policy.html">
+            <v-col cols="auto">
+              <nuxt-link :to="localePath('/privacy-policy')">
                 {{ $t('footer.privacy_policy') }}
+              </nuxt-link>
+            </v-col>
+            <v-col cols="auto">
+              <nuxt-link :to="localePath('/terms-of-use')">
+                {{ $t('footer.terms_of_service') }}
               </nuxt-link>
             </v-col>
           </v-row>
@@ -169,6 +174,7 @@
 
 const { user } = useUserSession()
 const defaultPage = useDefaultPage();
+const localePath = useLocalePath();
 
 watch(user, () => {
   if (user.value) {
