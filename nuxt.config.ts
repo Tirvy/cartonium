@@ -3,8 +3,8 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
 
   devServer: {
-    // Port 80 is convenient for the Telegram login widget. Override with
-    // NUXT_DEV_HOST / NUXT_DEV_PORT when working on a LAN or behind a tunnel.
+    // Defaults to 127.0.0.1:80. Override with NUXT_DEV_HOST / NUXT_DEV_PORT when
+    // working on a LAN or behind a tunnel.
     host: process.env.NUXT_DEV_HOST || '127.0.0.1',
     port: Number(process.env.NUXT_DEV_PORT || 80),
   },
@@ -70,6 +70,9 @@ export default defineNuxtConfig({
       headers: {
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'SAMEORIGIN',
+        // Telegram Login completes in a popup and must be able to postMessage
+        // the result back to this page.
+        'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
       },
@@ -95,6 +98,8 @@ export default defineNuxtConfig({
     botFloodreaderToken: '',
     public: {
       botLogin: '',
+      // Client ID from BotFather -> Login Widget (numeric bot id). Public by design.
+      botClientId: '',
       defaultClub: 'terra',
     },
     session: {

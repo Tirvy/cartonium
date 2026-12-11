@@ -23,7 +23,7 @@ below is already implemented.
 
 | Was | Now |
 |-----|-----|
-| Telegram auth duplicated 4–5 ways | Single `server/utils/auth.ts` + `server/routes/auth/telegram-callback.ts` |
+| Telegram auth duplicated 4–5 ways | Single `server/utils/auth.ts` + `server/routes/auth/telegram.post.ts` |
 | Stale existence proxy `gamebox-check-exists.ts` | Deleted |
 | Supabase generated types | Hand-written `shared/types/database.ts` |
 | `@nuxtjs/supabase` auth/session/redirects | `nuxt-auth-utils` + `app/middleware/auth.global.ts` |

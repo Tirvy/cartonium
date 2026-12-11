@@ -3,7 +3,7 @@
 ## PROJECT
 NAME: cartonium (Cartonis) | ROLE: boardgame club site — gatherings, collections, schedules
 STACK: Nuxt 4 + Vuetify + local PostgreSQL (Kysely/pg) + i18n(ru/en) + Nitro tasks + Telegram bots
-AUTH: Telegram Login Widget → HMAC verify → upsert users/profiles → nuxt-auth-utils session cookie
+AUTH: Telegram Login (OIDC popup) → JWKS-verified id_token → upsert users/profiles → nuxt-auth-utils session cookie
 AI_DOCS: AGENTS.md | CODE_MAP.md | docs/ | .cursor/rules/*.mdc
 
 ## COMMANDS
@@ -34,7 +34,7 @@ FILE: i18n/locales/translations.csv | ROLE: nuxt-translation-manager source stri
 FILE: public/privacy-policy.html | ROLE: static privacy page
 FILE: db/schema.sql | ROLE: local PostgreSQL schema (idempotent, applied on startup)
 FILE: scripts/create-user.mjs | ROLE: create/update email user in local DB
-ENV_KEYS: DATABASE_URL, PG_PORT, PG_USER, PG_PASSWORD, PG_DATABASE, PG_DATA_DIR, DB_AUTO_MIGRATE, NUXT_SESSION_PASSWORD, NUXT_BOT_TOKEN, NUXT_PUBLIC_BOT_LOGIN, NUXT_PUBLIC_DEFAULT_CLUB, NUXT_TELEGRAM_TECH_CHAT_ID, NUXT_BOT_BLOODBOWL_TOKEN, NUXT_BOT_BLOODBOWL_SPREADSHEET, NUXT_BOT_BLOODBOWL_LEAGUE, NUXT_BOT_BLOODBOWL_SUPPORT_ID, NUXT_BOT_SCHEDULE_TOKEN
+ENV_KEYS: DATABASE_URL, PG_PORT, PG_USER, PG_PASSWORD, PG_DATABASE, PG_DATA_DIR, DB_AUTO_MIGRATE, NUXT_SESSION_PASSWORD, NUXT_BOT_TOKEN, NUXT_PUBLIC_BOT_LOGIN, NUXT_PUBLIC_BOT_CLIENT_ID, NUXT_PUBLIC_DEFAULT_CLUB, NUXT_TELEGRAM_TECH_CHAT_ID, NUXT_BOT_BLOODBOWL_TOKEN, NUXT_BOT_BLOODBOWL_SPREADSHEET, NUXT_BOT_BLOODBOWL_LEAGUE, NUXT_BOT_BLOODBOWL_SUPPORT_ID, NUXT_BOT_SCHEDULE_TOKEN
 ENV_KEYS_EXTRA: NUXT_BOT_LOGER_TOKEN, NUXT_BOT_LUBA_TOKEN, NUXT_BOT_LUBA_SPREADSHEET, NUXT_BOT_FLOODREADER_TOKEN, NUXT_DEV_HOST, NUXT_DEV_PORT
 
 ## SHARED TYPES
@@ -157,7 +157,7 @@ FILE: app/components/user-avatar.vue | ROLE: avatar from GatheringGuest
 FILE: app/components/date-text-picker.vue | ROLE: text-field date picker v-model
 FILE: app/components/common/login.vue | ROLE: email/password login card (POST /api/auth/login)
 FN: signInWithEmail() | ....
-FILE: app/components/common/telegramLoginButton.vue | ROLE: injects TG Login Widget script
+FILE: app/components/common/telegramLoginButton.vue | ROLE: loads telegram-login.js, opens OIDC popup, POSTs id_token
 FILE: app/components/common/week-indicator.vue | ROLE: week strip highlighting target day
 FILE: app/components/pages/cookie/asker.client.vue | ROLE: cookie-consent banner (client-only)
 FILE: app/components/pages/gatherings/table-item.vue | ROLE: gathering card (minimal/compact/full)
@@ -199,8 +199,8 @@ FILE: server/utils/rate-limit.ts | ROLE: in-memory login rate limiting
 FN: checkRateLimit(key, limit, windowMs) / clientKey(event) | ....
 FILE: server/utils/markdown.ts | ROLE: Telegram MarkdownV2 escaping
 FN: escapeMarkdownV2(value) | ....
-FILE: server/utils/check-telegram-auth.ts | ROLE: HMAC-verify TG Login Widget payload; auth_date + timingSafeEqual
-FN: default(tgData: TelegramLoginPayload) → boolean | ....
+FILE: server/utils/telegram-login.ts | ROLE: verify Telegram OIDC id_token (JWKS, iss/aud/exp/iat) → TelegramUserData
+FN: verifyTelegramIdToken(idToken) → Promise<TelegramUserData | null> | ....
 FILE: server/utils/telegram-bots.ts | ROLE: shared botPublic + botLogger instances
 FILE: server/utils/send-telegram-message.ts | ROLE: send via botPublic MarkdownV2
 FN: sendTelegramMessage(message) | ....
@@ -212,8 +212,8 @@ FN: profileClubRights(event) | ....
 FILE: server/plugins/database.ts | ROLE: bootstraps DB on server start
 FILE: server/plugins/bgg-timeout.ts | ROLE: serialize /api/bgg/* 2.5s gap; 429 → 5min cooldown
 FILE: server/plugins/telegram-bots-starter.ts | ROLE: bot launcher — club-schedule when token set
-FILE: server/routes/auth/telegram-callback.ts | ROLE: verify TG → upsert user/profile → session cookie → redirect
-ENDPOINT: GET /auth/telegram-callback?next= | ROLE: TG login
+FILE: server/routes/auth/telegram.post.ts | ROLE: verify id_token → upsert user/profile → session cookie
+ENDPOINT: POST /auth/telegram { id_token } | ROLE: TG login
 FILE: server/routes/images/gamebox-pics/[id].get.ts | ROLE: serve local gamebox picture
 ENDPOINT: GET /images/gamebox-pics/:id | ROLE: image bytes + cache headers
 FILE: server/routes/images/club-avatars/[name].get.ts | ROLE: serve local club avatar

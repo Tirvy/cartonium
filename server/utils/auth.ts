@@ -4,7 +4,7 @@ import type { H3Event, EventHandlerRequest } from 'h3';
 import type { Selectable } from 'kysely';
 import type { UsersTable } from '#shared/types/database';
 import type { AuthUser, AuthUserMetadata } from '#shared/types/auth';
-import type { TelegramLoginPayload } from './check-telegram-auth';
+import type { TelegramUserData } from './telegram-login';
 import { getDb } from './db';
 import { env } from './env';
 
@@ -64,10 +64,10 @@ export async function requireSessionUser(event: H3Event<EventHandlerRequest>): P
   return user;
 }
 
-export function telegramMetadata(tgData: TelegramLoginPayload): AuthUserMetadata {
+export function telegramMetadata(tgData: TelegramUserData): AuthUserMetadata {
   return {
     telegram_id: tgData.id,
-    full_name: [tgData.first_name, tgData.last_name].filter(Boolean).join(' '),
+    full_name: telegramFullName(tgData),
     first_name: tgData.first_name,
     avatar_url: tgData.photo_url,
     picture: tgData.photo_url,
@@ -76,7 +76,11 @@ export function telegramMetadata(tgData: TelegramLoginPayload): AuthUserMetadata
   };
 }
 
-export function telegramEmail(tgData: TelegramLoginPayload): string {
+export function telegramFullName(tgData: TelegramUserData): string {
+  return [tgData.first_name, tgData.last_name].filter(Boolean).join(' ') || tgData.name || '';
+}
+
+export function telegramEmail(tgData: TelegramUserData): string {
   return `${tgData.id}@tgauth-happens.com`;
 }
 
@@ -84,11 +88,11 @@ export function telegramEmail(tgData: TelegramLoginPayload): string {
  * Creates the auth user if needed, refreshes its Telegram metadata and mirrors
  * the display data into the app `profiles` table.
  */
-export async function upsertTelegramUser(tgData: TelegramLoginPayload): Promise<AuthUser> {
+export async function upsertTelegramUser(tgData: TelegramUserData): Promise<AuthUser> {
   const db = await getDb();
   const email = telegramEmail(tgData);
   const metadata = telegramMetadata(tgData);
-  const fullName = [tgData.first_name, tgData.last_name].filter(Boolean).join(' ');
+  const fullName = telegramFullName(tgData);
 
   let row = await db
     .selectFrom('users')

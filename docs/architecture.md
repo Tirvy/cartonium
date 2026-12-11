@@ -56,7 +56,7 @@ flowchart TB
 | Settings | Club flags, tables CRUD, themes (partial), public HTML info |
 | Schedules | User availability grids + history segments |
 | Admin | Global gamebox catalog CRUD + picture download into local storage |
-| Auth | Telegram Login Widget → HMAC → session cookie; plus email/password |
+| Auth | Telegram Login (OIDC popup + JWKS-verified `id_token`) → session cookie; plus email/password |
 | Bots | Club-schedule bot (enabled); Blood Bowl / Luba / flood-reader available but not started |
 
 ## Component relationships
@@ -72,7 +72,7 @@ flowchart TB
 2. **Gatherings list**: `GET /api/db/gatherings` → `gatheringWithGuestsFromDb` → UI.
 3. **RSVP**: POST `/api/db/gatherings-set-guest` → upsert `gatherings_guests` → `telegramNotify`.
 4. **Add games**: titles → check exists / in club → Tesera+BGG search → verify → `gamebox-add` + `add-games-to-club`.
-5. **Auth**: TG widget → `/auth/telegram-callback` → HMAC verify → upsert `users`/`profiles` → sealed session cookie → redirect.
+5. **Auth**: Telegram Login popup → `POST /auth/telegram` with `id_token` → JWKS verify → upsert `users`/`profiles` → sealed session cookie → client navigates to `next`.
 
 ## Database lifecycle
 
@@ -98,7 +98,7 @@ Also: `useUserSession()` (session user), cookie `theme`, cookie `redirect-path`,
 ## Routing
 
 - File-based under `app/pages/`.
-- Notable: `/` landing; `/auth/telegram-callback` server route; `/clubs/:clubname/*` club app; `/admin/*` global admin.
+- Notable: `/` landing; `POST /auth/telegram` login route; `/clubs/:clubname/*` club app; `/admin/*` global admin.
 - Auth-required paths (see `app/middleware/auth.global.ts`): information edit, settings, admin. `/admin*` is additionally gated by `club-admin-reroute.global.ts` + `useGetGlobalPermissions`.
 
 ## API communication
@@ -114,11 +114,11 @@ Also: `useUserSession()` (session user), cookie `theme`, cookie `redirect-path`,
 |-----------|-------------|
 | `useUserSession()` (id, email, metadata) | All database queries |
 | `$fetch` to Nitro | BGG/Tesera proxy + XML parse |
-| UI state | TG HMAC secrets, bot tokens, Google creds, DB credentials |
+| UI state | Bot tokens, client secrets, Google creds, DB credentials |
 
 ## External dependencies
 
 - **PostgreSQL**: local embedded server or external `DATABASE_URL`; Kysely query layer.
 - **BGG / Tesera**: catalog enrichment; BGG calls serialized by `server/plugins/bgg-timeout.ts`.
-- **Telegram**: login bot token (`NUXT_BOT_TOKEN`), notify bots, optional feature bots.
+- **Telegram**: login bot (`NUXT_PUBLIC_BOT_LOGIN` + `NUXT_PUBLIC_BOT_CLIENT_ID`), Bot API bot (`NUXT_BOT_TOKEN`), notify bots, optional feature bots.
 - **Google Sheets**: Blood Bowl + Luba bots via `creds.json` / env spreadsheet IDs.

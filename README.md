@@ -16,6 +16,36 @@ Copy the env template and fill in the Telegram values:
 cp .env.dist .env
 ```
 
+### Telegram login setup
+
+Login uses Telegram's OIDC-based [Login Widget](https://core.telegram.org/widgets/login)
+(the popup flow), not the legacy HMAC widget.
+
+1. Create a bot with [@BotFather](https://t.me/botfather) or reuse the existing one.
+2. Open the BotFather mini app, pick the bot, then **Bot Settings → Web Login**
+   (it may be labelled **Login Widget**).
+3. Add **Allowed URLs** — the site origins that will host the login button,
+   scheme included and no path:
+   - `https://cartonis.example` — production origin
+   - `https://<your-tunnel>.ngrok-free.app` — local development
+     (Telegram usually rejects `localhost` / `127.0.0.1`)
+4. Switch the bot to **OpenID Connect** if BotFather shows that toggle. This is a
+   one-way switch and permanently disables the legacy login widget for the bot.
+5. Copy the **Client ID** (the bot's numeric id) into `NUXT_PUBLIC_BOT_CLIENT_ID`.
+6. Keep `NUXT_BOT_TOKEN` and `NUXT_PUBLIC_BOT_LOGIN`: the token is still used by
+   the Bot API and the username by `t.me` links.
+
+Registering the origin is enough: `telegram-login.js` sends
+`redirect_uri = location.origin + location.pathname`, so every page under the
+allowed origin can start a login. If BotFather rejects it, add the exact page
+URL as well, for example `https://cartonis.example/clubs/terra`.
+
+The **Client Secret** is only needed for a server-side authorization-code
+exchange. This app receives an `id_token` from the popup and verifies its
+signature against Telegram's JWKS, so the secret is not used.
+
+Production must be HTTPS — Telegram only redirects to registered origins.
+
 ### Database
 
 No database server needs to be installed. On startup the app launches an
@@ -56,15 +86,17 @@ npm run db:create-user -- --email admin@example.com --password secret --name "Ad
 
 ## Development Server
 
-Start the development server on `http://localhost:80` (port 80 is convenient for
-the Telegram Login widget; use admin privileges on Windows if needed):
+Start the development server on `http://localhost:80` (use admin privileges on
+Windows if needed):
 
 ```bash
 npm run dev
 ```
 
 The default host is `127.0.0.1`. To expose the dev server on the LAN, set
-`NUXT_DEV_HOST=0.0.0.0` and optionally `NUXT_DEV_PORT`.
+`NUXT_DEV_HOST=0.0.0.0` and optionally `NUXT_DEV_PORT`. Telegram login only
+works on an origin registered in BotFather, so for local login testing expose
+the dev server through an HTTPS tunnel and register the tunnel origin.
 
 ## Production
 

@@ -111,7 +111,7 @@ production build. Manually verify `npm run dev`, affected routes, and
 ```bash
 npm install
 cp .env.dist .env   # fill values — see docs/env.md
-npm run dev         # 127.0.0.1:80 by default (Telegram login)
+npm run dev         # 127.0.0.1:80 by default
 npm run lint
 npm run typecheck
 npm run test

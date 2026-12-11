@@ -78,7 +78,7 @@ Defined in `shared/types/frontend.ts`. Important shapes:
 
 ## Auth identity bridge
 
-Telegram Login → HMAC verify (`NUXT_BOT_TOKEN`) → upsert `users` row with synthetic email `{telegramId}@tgauth-happens.com` and metadata → upsert `profiles` → `nuxt-auth-utils` sealed session cookie (`cartonium-session`). Email/password users are created with `npm run db:create-user`.
+Telegram Login → OIDC `id_token` verified against Telegram JWKS (`NUXT_PUBLIC_BOT_CLIENT_ID` audience) → upsert `users` row with synthetic email `{telegramId}@tgauth-happens.com` and metadata → upsert `profiles` → `nuxt-auth-utils` sealed session cookie (`cartonium-session`). Email/password users are created with `npm run db:create-user`.
 
 ## Storage
 
