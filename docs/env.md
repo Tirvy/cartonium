@@ -11,6 +11,7 @@ Copy `.env.dist` → `.env` and fill values. Never commit `.env` or `creds.json`
 | `NUXT_PUBLIC_BOT_LOGIN` | Telegram bot username used for `t.me` links and notifications |
 | `NUXT_PUBLIC_BOT_CLIENT_ID` | Telegram Login (OIDC) Client ID from BotFather — verifies the `id_token` audience |
 | `NUXT_BOT_CLIENT_SECRET` | Telegram OIDC client secret — used for the server-side code exchange |
+| `NUXT_TELEGRAM_REDIRECT_URI` | Optional exact Telegram callback URL (defaults to `<request origin>/auth/telegram/callback`; set it behind a tunnel/proxy) |
 | `NUXT_PUBLIC_DEFAULT_CLUB` | Club url name used for the post-login redirect (default `terra`) |
 
 ## Local PostgreSQL

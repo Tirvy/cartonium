@@ -1,10 +1,12 @@
 import crypto from 'node:crypto'
 import { z } from 'zod'
 import { env } from '~~/server/utils/env'
-import { telegramCallbackPath, telegramLoginCookieOptions, safeNextPath } from '~~/server/utils/telegram-login-flow'
+import {
+  safeNextPath,
+  telegramCallbackUri,
+  telegramLoginCookieOptions,
+} from '~~/server/utils/telegram-login-flow'
 import { getQueryAs } from '~~/server/utils/validation'
-
-const callbackPath = telegramCallbackPath
 
 /**
  * Starts the Telegram OIDC authorization-code flow with PKCE.
@@ -23,6 +25,11 @@ export default defineEventHandler((event) => {
   const verifier = crypto.randomBytes(32).toString('base64url')
   const challenge = crypto.createHash('sha256').update(verifier).digest('base64url')
   const options = telegramLoginCookieOptions()
+  const redirectUri = telegramCallbackUri(event)
+
+  if (import.meta.dev) {
+    console.info(`[telegram-login] redirect_uri=${redirectUri}`)
+  }
 
   setCookie(event, 'tg_login_state', state, options)
   setCookie(event, 'tg_login_verifier', verifier, options)
@@ -30,7 +37,7 @@ export default defineEventHandler((event) => {
 
   const authUrl = new URL('https://oauth.telegram.org/auth')
   authUrl.searchParams.set('client_id', clientId)
-  authUrl.searchParams.set('redirect_uri', new URL(callbackPath, getRequestURL(event).origin).href)
+  authUrl.searchParams.set('redirect_uri', redirectUri)
   authUrl.searchParams.set('response_type', 'code')
   authUrl.searchParams.set('scope', 'openid profile telegram:bot_access')
   authUrl.searchParams.set('state', state)

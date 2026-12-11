@@ -27,7 +27,8 @@ HMAC widget. Telegram redirects back to `/auth/telegram/callback`.
 3. Add **Allowed URLs** — the site origins, scheme included and no path:
    - `https://cartonis.example` — production origin
    - `https://<your-tunnel>.ngrok-free.app` — local development
-     (Telegram usually rejects `localhost` / `127.0.0.1`)
+     (Telegram only accepts HTTPS origins; `localhost` / `127.0.0.1` and plain
+     `http://` are rejected)
 4. Add the **redirect URI** exactly as the app will send it:
    `https://cartonis.example/auth/telegram/callback`
    For local development register the tunnel callback too, e.g.
@@ -42,8 +43,25 @@ HMAC widget. Telegram redirects back to `/auth/telegram/callback`.
    the Bot API and the username by `t.me` links.
 
 The callback URL is derived from the request origin, so open the site on the
-same origin that you registered. If you use a proxy that terminates TLS, make
-sure `X-Forwarded-Proto`/`Host` reach the app so the callback URL stays `https`.
+same origin that you registered. Default ports are dropped (`127.0.0.1:80`
+becomes `http://127.0.0.1`), and Telegram only trusts HTTPS origins — for local
+development start a tunnel and browse through it, e.g.:
+
+```bash
+cloudflared tunnel --url http://localhost:80
+```
+
+Register `https://<tunnel>.trycloudflare.com` as the allowed origin **and**
+`https://<tunnel>.trycloudflare.com/auth/telegram/callback` as the redirect URI.
+If the app runs behind a proxy that terminates TLS, either make sure
+`X-Forwarded-Proto`/`Host` reach the app or pin the callback explicitly:
+
+```env
+NUXT_TELEGRAM_REDIRECT_URI=https://<tunnel>.trycloudflare.com/auth/telegram/callback
+```
+
+A `redirect_uri required` error from Telegram means the exact callback URL is
+not registered (or is not HTTPS).
 
 Production must be HTTPS — Telegram only redirects to registered URLs.
 

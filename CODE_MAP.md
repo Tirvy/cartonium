@@ -34,7 +34,7 @@ FILE: i18n/locales/translations.csv | ROLE: nuxt-translation-manager source stri
 FILE: public/privacy-policy.html | ROLE: static privacy page
 FILE: db/schema.sql | ROLE: local PostgreSQL schema (idempotent, applied on startup)
 FILE: scripts/create-user.mjs | ROLE: create/update email user in local DB
-ENV_KEYS: DATABASE_URL, PG_PORT, PG_USER, PG_PASSWORD, PG_DATABASE, PG_DATA_DIR, DB_AUTO_MIGRATE, NUXT_SESSION_PASSWORD, NUXT_BOT_TOKEN, NUXT_BOT_CLIENT_SECRET, NUXT_PUBLIC_BOT_LOGIN, NUXT_PUBLIC_BOT_CLIENT_ID, NUXT_PUBLIC_DEFAULT_CLUB, NUXT_TELEGRAM_TECH_CHAT_ID, NUXT_BOT_BLOODBOWL_TOKEN, NUXT_BOT_BLOODBOWL_SPREADSHEET, NUXT_BOT_BLOODBOWL_LEAGUE, NUXT_BOT_BLOODBOWL_SUPPORT_ID, NUXT_BOT_SCHEDULE_TOKEN
+ENV_KEYS: DATABASE_URL, PG_PORT, PG_USER, PG_PASSWORD, PG_DATABASE, PG_DATA_DIR, DB_AUTO_MIGRATE, NUXT_SESSION_PASSWORD, NUXT_BOT_TOKEN, NUXT_BOT_CLIENT_SECRET, NUXT_TELEGRAM_REDIRECT_URI, NUXT_PUBLIC_BOT_LOGIN, NUXT_PUBLIC_BOT_CLIENT_ID, NUXT_PUBLIC_DEFAULT_CLUB, NUXT_TELEGRAM_TECH_CHAT_ID, NUXT_BOT_BLOODBOWL_TOKEN, NUXT_BOT_BLOODBOWL_SPREADSHEET, NUXT_BOT_BLOODBOWL_LEAGUE, NUXT_BOT_BLOODBOWL_SUPPORT_ID, NUXT_BOT_SCHEDULE_TOKEN
 ENV_KEYS_EXTRA: NUXT_BOT_LOGER_TOKEN, NUXT_BOT_LUBA_TOKEN, NUXT_BOT_LUBA_SPREADSHEET, NUXT_BOT_FLOODREADER_TOKEN, NUXT_DEV_HOST, NUXT_DEV_PORT
 
 ## SHARED TYPES
@@ -213,8 +213,8 @@ FILE: server/utils/markdown.ts | ROLE: Telegram MarkdownV2 escaping
 FN: escapeMarkdownV2(value) | ....
 FILE: server/utils/telegram-login.ts | ROLE: verify Telegram OIDC id_token (JWKS, iss/aud/exp/iat) → TelegramUserData
 FN: verifyTelegramIdToken(idToken) → Promise<TelegramUserData | null> | ....
-FILE: server/utils/telegram-login-flow.ts | ROLE: OIDC state cookies + safe post-login redirect path
-FN: telegramLoginCookieOptions() / safeNextPath(next) | ....
+FILE: server/utils/telegram-login-flow.ts | ROLE: OIDC state cookies, callback URL + safe post-login redirect
+FN: telegramLoginCookieOptions() / telegramCallbackUri(event) / safeNextPath(next) | ....
 FILE: server/utils/telegram-bots.ts | ROLE: shared botPublic + botLogger instances
 FILE: server/utils/send-telegram-message.ts | ROLE: send via botPublic MarkdownV2
 FN: sendTelegramMessage(message) | ....

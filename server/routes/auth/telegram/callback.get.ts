@@ -5,7 +5,7 @@ import { saveSession, upsertTelegramUser } from '~~/server/utils/auth'
 import { verifyTelegramIdToken } from '~~/server/utils/telegram-login'
 import {
   safeNextPath,
-  telegramCallbackPath,
+  telegramCallbackUri,
   telegramLoginCookiePath,
 } from '~~/server/utils/telegram-login-flow'
 import { getQueryAs } from '~~/server/utils/validation'
@@ -72,7 +72,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, statusMessage: 'Telegram login is not configured' })
   }
 
-  const redirectUri = new URL(telegramCallbackPath, getRequestURL(event).origin).href
+  const redirectUri = telegramCallbackUri(event)
   const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64')
 
   let token: TelegramTokenResponse

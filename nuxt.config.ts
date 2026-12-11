@@ -84,6 +84,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     botToken: '',
     botClientSecret: '',
+    telegramRedirectUri: '',
     botLoggerToken: '',
     telegramTechChatId: '',
     botScheduleToken: '',

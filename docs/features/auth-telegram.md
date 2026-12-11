@@ -37,7 +37,8 @@ removed.
    redirects to `https://oauth.telegram.org/auth` with
    `response_type=code`, `scope=openid profile telegram:bot_access`,
    `code_challenge` (S256) and the fixed `redirect_uri`
-   `/auth/telegram/callback`.
+   (`/auth/telegram/callback`, derived from the request origin or
+   `NUXT_TELEGRAM_REDIRECT_URI`).
 3. Telegram confirms the login and redirects to
    `/auth/telegram/callback?code=...&state=...`.
 4. The callback checks `state` against the cookie, exchanges the code at
@@ -68,9 +69,11 @@ npm run db:create-user -- --email admin@example.com --password secret --name "Ad
   them every Telegram login fails closed.
 - In BotFather (`Bot Settings → Web Login`) register the site origin **and** the
   exact redirect URI, e.g. `https://example.com/auth/telegram/callback`. Telegram
-  usually rejects `localhost`; use an HTTPS tunnel for dev.
-- The callback URL is derived from the request origin; a TLS-terminating proxy
-  must forward `X-Forwarded-Proto`/`Host`.
+  only accepts HTTPS origins; use an HTTPS tunnel for local development and
+  register the tunnel host, not `localhost`.
+- The callback URL defaults to the request origin; set
+  `NUXT_TELEGRAM_REDIRECT_URI` to pin it when a TLS-terminating proxy makes the
+  derived URL differ. It must match the BotFather entry exactly.
 - `state` cookies are `HttpOnly`, `SameSite=Lax`, `Secure` in production, and
   cleared on every callback attempt.
 - Protected routes: `/clubs/*/information/edit`, `/clubs/*/settings/*`, `/admin*`
