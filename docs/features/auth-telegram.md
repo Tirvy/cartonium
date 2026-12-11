@@ -4,9 +4,9 @@
 
 Users authenticate from the app-bar **Sign in** dialog
 (`commonSignInButton`), which offers Telegram or email/password. Telegram uses
-the OIDC-based Login Widget (popup); the popup returns an `id_token` that the
-server verifies against Telegram's public keys, then upserts the user + profile
-and sets a sealed session cookie.
+the OIDC authorization-code flow with PKCE: the browser is redirected to
+`oauth.telegram.org`, Telegram confirms the login, and the app exchanges the
+returned code for a signed `id_token` server-side before opening a session.
 
 The legacy HMAC widget (`telegram-widget.js` / `/auth/telegram-callback`) has been
 removed.
@@ -21,30 +21,34 @@ removed.
 | Confirm | `app/pages/confirm.vue` (redirects when a session exists) |
 | Route guard | `app/middleware/auth.global.ts` |
 | Admin guard | `app/middleware/club-admin-reroute.global.ts` |
-| Server route | `server/routes/auth/telegram.post.ts` (`POST /auth/telegram`) |
+| Auth start | `server/routes/auth/telegram/start.get.ts` (`GET /auth/telegram/start`) |
+| Auth callback | `server/routes/auth/telegram/callback.get.ts` (`GET /auth/telegram/callback`) |
 | APIs | `server/api/auth/login.post.ts`, `server/api/auth/logout.post.ts` |
-| Utils | `server/utils/telegram-login.ts`, `server/utils/auth.ts` |
+| Utils | `server/utils/telegram-login.ts`, `server/utils/telegram-login-flow.ts`, `server/utils/auth.ts` |
 | Client session | `useUserSession()` from `nuxt-auth-utils` |
-| Config | `nuxt.config.ts` (`runtimeConfig.public.botClientId`) |
+| Config | `runtimeConfig.public.botClientId`, `runtimeConfig.botClientSecret` |
 
 ## Data flow (Telegram)
 
-1. The component loads `https://oauth.telegram.org/js/telegram-login.js` once.
-2. A click calls `Telegram.Login.auth({ client_id, scope: ['profile', 'write'] })`
-   synchronously (async work before it would trip popup blockers).
-3. Telegram's popup confirms the login in the user's Telegram app and posts
-   `{ id_token, user }` back to the opener.
-4. The client POSTs only `{ id_token }` to `/auth/telegram`.
-5. `verifyTelegramIdToken` checks the JWT against Telegram's JWKS
-   (`https://oauth.telegram.org/.well-known/jwks.json`): signature, `iss`,
-   `aud === client_id`, `exp`, and a 15-minute `iat` freshness window. Keys are
-   cached for an hour and refetched once on an unknown `kid`.
-6. `upsertTelegramUser` updates `users.raw_user_meta_data` and upserts `profiles`.
-7. `setUserSession` writes the sealed `cartonium-session` cookie; the client then
-   navigates to `next` (current route by default).
+1. The Telegram button links to `/auth/telegram/start?next=<path>` (full page
+   navigation, so it works without popups).
+2. The start route generates `state` + a PKCE verifier, stores them in
+   short-lived HttpOnly cookies (10 min, scoped to `/auth/telegram`), and
+   redirects to `https://oauth.telegram.org/auth` with
+   `response_type=code`, `scope=openid profile telegram:bot_access`,
+   `code_challenge` (S256) and the fixed `redirect_uri`
+   `/auth/telegram/callback`.
+3. Telegram confirms the login and redirects to
+   `/auth/telegram/callback?code=...&state=...`.
+4. The callback checks `state` against the cookie, exchanges the code at
+   `https://oauth.telegram.org/token` (HTTP Basic `client_id:client_secret`,
+   `code_verifier`), then verifies the returned `id_token` against Telegram's
+   JWKS (`iss`, `aud`, `exp`, 15-minute `iat` window).
+5. `upsertTelegramUser` updates `users.raw_user_meta_data` and upserts `profiles`.
+6. `setUserSession` writes the sealed `cartonium-session` cookie; the callback
+   redirects to the sanitized `next` path.
 
-The `user` object returned by the popup is **not** trusted — claims come from the
-verified token.
+The client never sees the client secret or trusts user data from the browser.
 
 ## Data flow (email/password)
 
@@ -60,11 +64,15 @@ npm run db:create-user -- --email admin@example.com --password secret --name "Ad
 
 ## Business rules
 
-- `NUXT_PUBLIC_BOT_CLIENT_ID` is required; without it every Telegram login is
-  rejected.
-- The site origin must be an **Allowed URL** in BotFather (`Bot Settings → Web
-  Login`). Telegram usually rejects `localhost`; use an HTTPS tunnel for dev.
-- `POST /auth/telegram` is rate limited per IP.
+- `NUXT_PUBLIC_BOT_CLIENT_ID` and `NUXT_BOT_CLIENT_SECRET` are required; without
+  them every Telegram login fails closed.
+- In BotFather (`Bot Settings → Web Login`) register the site origin **and** the
+  exact redirect URI, e.g. `https://example.com/auth/telegram/callback`. Telegram
+  usually rejects `localhost`; use an HTTPS tunnel for dev.
+- The callback URL is derived from the request origin; a TLS-terminating proxy
+  must forward `X-Forwarded-Proto`/`Host`.
+- `state` cookies are `HttpOnly`, `SameSite=Lax`, `Secure` in production, and
+  cleared on every callback attempt.
 - Protected routes: `/clubs/*/information/edit`, `/clubs/*/settings/*`, `/admin*`
   (see `auth.global.ts`); `/users/*` is excluded.
 - `/admin*` is additionally gated by `club-admin-reroute.global.ts` +
@@ -76,7 +84,6 @@ npm run db:create-user -- --email admin@example.com --password secret --name "Ad
 ## Extend safely
 
 - Keep one Telegram login path; do not add another copy of the metadata mapping.
-- Never trust client-supplied user data — verify the `id_token` server-side.
-- Keep `Cross-Origin-Opener-Policy: same-origin-allow-popups` (see `nuxt.config.ts`
-  `routeRules`); the popup needs it to post its result back.
+- Never trust client-supplied user data — always verify the `id_token` server-side.
+- Keep `state` + PKCE checks and the short cookie lifetime.
 - Never log or commit bot tokens, client secrets, or session passwords.

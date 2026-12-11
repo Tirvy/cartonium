@@ -70,9 +70,6 @@ export default defineNuxtConfig({
       headers: {
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'SAMEORIGIN',
-        // Telegram Login completes in a popup and must be able to postMessage
-        // the result back to this page.
-        'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
       },
@@ -86,6 +83,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     botToken: '',
+    botClientSecret: '',
     botLoggerToken: '',
     telegramTechChatId: '',
     botScheduleToken: '',

@@ -10,6 +10,7 @@ Copy `.env.dist` → `.env` and fill values. Never commit `.env` or `creds.json`
 | `NUXT_BOT_TOKEN` | Telegram bot token for `botPublic` (Bot API access) |
 | `NUXT_PUBLIC_BOT_LOGIN` | Telegram bot username used for `t.me` links and notifications |
 | `NUXT_PUBLIC_BOT_CLIENT_ID` | Telegram Login (OIDC) Client ID from BotFather — verifies the `id_token` audience |
+| `NUXT_BOT_CLIENT_SECRET` | Telegram OIDC client secret — used for the server-side code exchange |
 | `NUXT_PUBLIC_DEFAULT_CLUB` | Club url name used for the post-login redirect (default `terra`) |
 
 ## Local PostgreSQL
@@ -59,11 +60,12 @@ Google Sheets.
 
 Server env is parsed with zod in `server/utils/env.ts`. Request bodies and
 queries are validated with zod via `server/utils/validation.ts`. A missing
-`NUXT_PUBLIC_BOT_CLIENT_ID` makes Telegram login fail closed; a missing
-`NUXT_SESSION_PASSWORD` breaks sessions in production.
+`NUXT_PUBLIC_BOT_CLIENT_ID` or `NUXT_BOT_CLIENT_SECRET` makes Telegram login
+fail closed; a missing `NUXT_SESSION_PASSWORD` breaks sessions in production.
 
-Telegram login also needs the site origin registered as an **Allowed URL** in
-BotFather (`Bot Settings → Web Login`); see the README.
+Telegram login also needs the site origin and the exact
+`/auth/telegram/callback` URL registered in BotFather (`Bot Settings → Web
+Login`); see the README.
 
 ## Local notes
 

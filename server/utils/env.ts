@@ -9,6 +9,7 @@ const optionalString = z.string().optional().default('')
  */
 const envSchema = z.object({
   NUXT_BOT_TOKEN: optionalString,
+  NUXT_BOT_CLIENT_SECRET: optionalString,
   NUXT_PUBLIC_BOT_LOGIN: optionalString,
   NUXT_PUBLIC_BOT_CLIENT_ID: optionalString,
   NUXT_BOT_LOGER_TOKEN: optionalString,
