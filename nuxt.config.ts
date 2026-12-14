@@ -88,18 +88,15 @@ export default defineNuxtConfig({
     botLoggerToken: '',
     telegramTechChatId: '',
     botScheduleToken: '',
-    botBloodbowlToken: '',
-    botBloodbowlSpreadsheet: '',
-    botBloodbowlLeague: '',
-    botBloodbowlSupportId: '',
-    botLubaToken: '',
-    botLubaSpreadsheet: '',
-    botFloodreaderToken: '',
     public: {
       botLogin: '',
       // Client ID from BotFather -> Login Widget (numeric bot id). Public by design.
       botClientId: '',
       defaultClub: 'terra',
+      // Canonical origin for Telegram login. In dev, opening the app through
+      // another host (127.0.0.1, LAN IP, tunnel) blocks the UI with a link
+      // back to this origin, because Telegram's redirect URI only matches it.
+      siteUrl: '',
     },
     session: {
       name: 'cartonium-session',

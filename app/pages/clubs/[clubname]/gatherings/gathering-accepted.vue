@@ -147,7 +147,6 @@
 const currentClub = useState<Club>('club');
 const router = useRouter();
 
-import { translate } from 'googleapis/build/src/apis/translate';
 import { useDate } from 'vuetify';
 const dateAdapter = useDate()
 

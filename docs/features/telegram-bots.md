@@ -9,9 +9,6 @@ Side bots (not the main club app notify bot) live under `server/telegram-bots/`.
 | Bot | Role | Key deps |
 |-----|------|----------|
 | `club-schedule` | Club gatherings list via Telegram | Local DB (`getDb`), `NUXT_BOT_SCHEDULE_TOKEN` |
-| `blood-bowl-tbilisi` | League match prediction votes | Tourplay API, Google Sheet, `NUXT_BOT_BLOODBOWL_*` |
-| `luba-bot` | English quiz from sheet | Google Sheet `NUXT_BOT_LUBA_*` |
-| `flood-reader` | TTS experiment stub | polling only; handlers commented |
 
 ### club-schedule
 
@@ -25,5 +22,7 @@ Shared notify/login bots use `NUXT_BOT_TOKEN` / `NUXT_BOT_LOGER_TOKEN` via `serv
 ## Extend safely
 
 - Do not enable additional bots in the starter plugin without an explicit request and env/credentials review.
-- Google clients expect `creds.json` (gitignored) and spreadsheet env vars.
 - Keep bot code isolated from club domain APIs unless intentionally integrating.
+
+The former Blood Bowl, Luba, and flood-reader bots were removed from this app.
+Luba is now a separate Rust project outside this repository, with its own README.

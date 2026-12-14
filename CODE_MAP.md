@@ -34,8 +34,8 @@ FILE: i18n/locales/translations.csv | ROLE: nuxt-translation-manager source stri
 FILE: public/privacy-policy.html | ROLE: static privacy page
 FILE: db/schema.sql | ROLE: local PostgreSQL schema (idempotent, applied on startup)
 FILE: scripts/create-user.mjs | ROLE: create/update email user in local DB
-ENV_KEYS: DATABASE_URL, PG_PORT, PG_USER, PG_PASSWORD, PG_DATABASE, PG_DATA_DIR, DB_AUTO_MIGRATE, NUXT_SESSION_PASSWORD, NUXT_BOT_TOKEN, NUXT_BOT_CLIENT_SECRET, NUXT_TELEGRAM_REDIRECT_URI, NUXT_PUBLIC_BOT_LOGIN, NUXT_PUBLIC_BOT_CLIENT_ID, NUXT_PUBLIC_DEFAULT_CLUB, NUXT_TELEGRAM_TECH_CHAT_ID, NUXT_BOT_BLOODBOWL_TOKEN, NUXT_BOT_BLOODBOWL_SPREADSHEET, NUXT_BOT_BLOODBOWL_LEAGUE, NUXT_BOT_BLOODBOWL_SUPPORT_ID, NUXT_BOT_SCHEDULE_TOKEN
-ENV_KEYS_EXTRA: NUXT_BOT_LOGER_TOKEN, NUXT_BOT_LUBA_TOKEN, NUXT_BOT_LUBA_SPREADSHEET, NUXT_BOT_FLOODREADER_TOKEN, NUXT_DEV_HOST, NUXT_DEV_PORT
+ENV_KEYS: DATABASE_URL, PG_PORT, PG_USER, PG_PASSWORD, PG_DATABASE, PG_DATA_DIR, DB_AUTO_MIGRATE, NUXT_SESSION_PASSWORD, NUXT_BOT_TOKEN, NUXT_BOT_CLIENT_SECRET, NUXT_TELEGRAM_REDIRECT_URI, NUXT_PUBLIC_BOT_LOGIN, NUXT_PUBLIC_BOT_CLIENT_ID, NUXT_PUBLIC_DEFAULT_CLUB, NUXT_PUBLIC_SITE_URL, NUXT_TELEGRAM_TECH_CHAT_ID, NUXT_BOT_SCHEDULE_TOKEN
+ENV_KEYS_EXTRA: NUXT_BOT_LOGER_TOKEN, NUXT_DEV_HOST, NUXT_DEV_PORT
 
 ## SHARED TYPES
 FILE: shared/types/frontend.ts | ROLE: UI/domain camelCase types
@@ -169,6 +169,7 @@ FILE: app/components/common/login.vue | ROLE: email/password sign-in form (POST 
 FN: signInWithEmail() | ....
 FILE: app/components/common/signInButton.vue | ROLE: app-bar “Sign in” button + dialog with Telegram/email options
 FILE: app/components/common/telegramLoginButton.vue | ROLE: links to /auth/telegram/start (OIDC code flow)
+FILE: app/components/common/telegramOriginGuard.vue | ROLE: dev-only block for non-canonical origins; links to NUXT_PUBLIC_SITE_URL
 FILE: app/components/common/week-indicator.vue | ROLE: week strip highlighting target day
 FILE: app/components/common/legal-document.vue | ROLE: renders a localized legal document
 FILE: app/components/pages/cookie/asker.client.vue | ROLE: cookie-consent banner (client-only)
@@ -220,7 +221,6 @@ FILE: server/utils/send-telegram-message.ts | ROLE: send via botPublic MarkdownV
 FN: sendTelegramMessage(message) | ....
 FILE: server/utils/telegram-notify.ts | ROLE: awaited notify wrapper with error logging
 FN: telegramNotify(event, message) | ....
-FILE: server/telegram-bots/google-sheets.ts | ROLE: shared Google Sheets auth client for optional bots
 FILE: server/utils/profile-club-rights.ts | ROLE: session user’s club_id list
 FN: profileClubRights(event) | ....
 FILE: server/plugins/database.ts | ROLE: bootstraps DB on server start
@@ -314,8 +314,8 @@ FILE: server/api/db/schedule.post.ts | ROLE: create/rename schedule + history
 ENDPOINT: POST /api/db/schedule | ROLE: insert/update + history segments → id
 
 ## TELEGRAM BOTS
-NOTE: telegram-bots-starter starts club-schedule when NUXT_BOT_SCHEDULE_TOKEN is set; other bots remain commented out
-TOKENS: NUXT_BOT_SCHEDULE_TOKEN, NUXT_BOT_BLOODBOWL_TOKEN, NUXT_BOT_LUBA_TOKEN, NUXT_BOT_FLOODREADER_TOKEN
+NOTE: telegram-bots-starter starts club-schedule when NUXT_BOT_SCHEDULE_TOKEN is set
+TOKENS: NUXT_BOT_SCHEDULE_TOKEN
 
 ### club-schedule — club gatherings list
 FILE: server/telegram-bots/club-schedule/bot-object.ts | ROLE: TelegramBot instance
@@ -328,43 +328,8 @@ FN: fetchUpcomingGatherings(clubId) / formatGatheringsMessage(...) / findProfile
 FILE: server/telegram-bots/club-schedule/types.ts | ROLE: BOT_NAME, ClubBinding
 TABLE: telegram_bot_club_bindings | ROLE: (chat_id, bot_name) → club_id
 
-### blood-bowl-tbilisi — league match-prediction (Tourplay + Google Sheet)
-FILE: server/telegram-bots/blood-bowl-tbilisi/README.md | ROLE: RU docs
-FILE: server/telegram-bots/blood-bowl-tbilisi/blood-bowl-predicter.ts | ROLE: TelegramBot instance export
-FILE: server/telegram-bots/blood-bowl-tbilisi/blood-bowl.ts | ROLE: polling + cmds + vote callbacks
-CMDS: /get_link, /gimme_votes_again, /update_fixtures, /start_votes
-FILE: server/telegram-bots/blood-bowl-tbilisi/storage.ts | ROLE: Nitro storage BloodBowlTbilisiLeague
-FILE: server/telegram-bots/blood-bowl-tbilisi/common.ts | ROLE: chats/votes cache vs Google
-FN: getTelegramChatsFromStore() / getVotes() / setVotesToStore(votesData) / addNewChatData(newValue) | ....
-FILE: server/telegram-bots/blood-bowl-tbilisi/handle-new-chat.ts | ROLE: onboard coach name → sheet match → votes
-FN: handleNewChat(message) | ....
-FILE: server/telegram-bots/blood-bowl-tbilisi/votes-and-buttons.ts | ROLE: week fixtures msgs + inline keyboards
-FN: sendVotesToEveryone() / sendVotesTo(chatId, weekNumber) / updateMessageButtons(query, matchId) | ....
-FILE: server/telegram-bots/blood-bowl-tbilisi/api-tourplay.ts | ROLE: Tourplay fixtures cache
-FN: getCurrentWeekNumber() / updateFixtures() / getCurrentFixtures(weekNumber?) / getLeagueLink() | ....
-FILE: server/telegram-bots/blood-bowl-tbilisi/api-google-sheets.ts | ROLE: Sheets fixtures/chats/predictions
-FN: saveFixtures(competition) / fetchChatsToStore() / uploadNewTelegramChat(data) / saveVoteToGoogle(vote) / getGoogleVotes() | ....
-FILE: server/telegram-bots/blood-bowl-tbilisi/error.ts | ROLE: error msg to chat
-FN: sendBloodBowlError(chatId, message) | ....
-FILE: server/telegram-bots/blood-bowl-tbilisi/types.ts | ROLE: MatchBloodBowl, CompetitionBloodBowl, TeamBloodBowl, BloodBowlVote, HashedVotes, …
-
-### luba-bot — English quiz from Google Sheet
-FILE: server/telegram-bots/luba-bot/bot-object.ts | ROLE: TelegramBot instance
-FILE: server/telegram-bots/luba-bot/luba-bot.ts | ROLE: polling quiz runner
-CMDS: /start, /update_questions, /get_tests_names, /start_test {name}
-FILE: server/telegram-bots/luba-bot/storage.ts | ROLE: Nitro storage LubaEnglish
-FILE: server/telegram-bots/luba-bot/common.ts | ROLE: questions cache + persist answers
-FN: getQuestionsHashed() / saveAnswer(answer) | ....
-FILE: server/telegram-bots/luba-bot/api-google-sheets.ts | ROLE: load QuestionsList, append answers
-FN: fetchQuestionsToLocalStore() / saveAnswerToGoogle(answer) | ....
-FILE: server/telegram-bots/luba-bot/error.ts | ROLE: silent error to support chat
-FN: sendBotError(message, chatId?) | ....
-FILE: server/telegram-bots/luba-bot/types.ts | ROLE: Question, Answer, StoredState, QuestionsHashed
-
-### flood-reader — TTS experiment stub
-FILE: server/telegram-bots/flood-reader/bot-object.ts | ROLE: TelegramBot instance
-FILE: server/telegram-bots/flood-reader/flood-reader.ts | ROLE: starts polling; TTS handlers commented
-FN: quickStart() | ....
+### luba-bot — standalone Rust quiz bot
+NOTE: lives outside this repository as a separate Cargo project; see its own README and .env.example
 
 ## DB
 FILE: db/schema.sql | ROLE: full local schema + views (idempotent)

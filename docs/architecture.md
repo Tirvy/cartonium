@@ -57,7 +57,7 @@ flowchart TB
 | Schedules | User availability grids + history segments |
 | Admin | Global gamebox catalog CRUD + picture download into local storage |
 | Auth | Telegram Login (OIDC popup + JWKS-verified `id_token`) → session cookie; plus email/password |
-| Bots | Club-schedule bot (enabled); Blood Bowl / Luba / flood-reader available but not started |
+| Bots | Club-schedule bot (enabled via `server/plugins/telegram-bots-starter.ts`) |
 
 ## Component relationships
 
@@ -120,5 +120,5 @@ Also: `useUserSession()` (session user), cookie `theme`, cookie `redirect-path`,
 
 - **PostgreSQL**: local embedded server or external `DATABASE_URL`; Kysely query layer.
 - **BGG / Tesera**: catalog enrichment; BGG calls serialized by `server/plugins/bgg-timeout.ts`.
-- **Telegram**: login bot (`NUXT_PUBLIC_BOT_LOGIN` + `NUXT_PUBLIC_BOT_CLIENT_ID`), Bot API bot (`NUXT_BOT_TOKEN`), notify bots, optional feature bots.
-- **Google Sheets**: Blood Bowl + Luba bots via `creds.json` / env spreadsheet IDs.
+- **Telegram**: login bot (`NUXT_PUBLIC_BOT_LOGIN` + `NUXT_PUBLIC_BOT_CLIENT_ID`), Bot API bot (`NUXT_BOT_TOKEN`), notify bots, club-schedule feature bot.
+- **Google Sheets**: only the separate Luba quiz bot (standalone Rust project), outside the Nuxt app.

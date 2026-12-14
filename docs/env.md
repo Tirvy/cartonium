@@ -13,6 +13,7 @@ Copy `.env.dist` → `.env` and fill values. Never commit `.env` or `creds.json`
 | `NUXT_BOT_CLIENT_SECRET` | Telegram OIDC client secret — used for the server-side code exchange |
 | `NUXT_TELEGRAM_REDIRECT_URI` | Optional exact Telegram callback URL (defaults to `<request origin>/auth/telegram/callback`; set it behind a tunnel/proxy) |
 | `NUXT_PUBLIC_DEFAULT_CLUB` | Club url name used for the post-login redirect (default `terra`) |
+| `NUXT_PUBLIC_SITE_URL` | Canonical Telegram login origin (`http://localhost` in dev). In dev, other hosts show a switch link instead of the app. |
 
 ## Local PostgreSQL
 
@@ -45,17 +46,10 @@ Both are gitignored and served by Nitro routes under `/images/`.
 |----------|---------|
 | `NUXT_TELEGRAM_TECH_CHAT_ID` | Optional chat for Telegram login success/failure notices |
 | `NUXT_BOT_LOGER_TOKEN` | Logger bot (`telegram-bots.ts`) |
-| `NUXT_BOT_BLOODBOWL_TOKEN` | Blood Bowl bot |
-| `NUXT_BOT_BLOODBOWL_SPREADSHEET` | Sheet id for BB data |
-| `NUXT_BOT_BLOODBOWL_LEAGUE` | Tourplay league id |
-| `NUXT_BOT_BLOODBOWL_SUPPORT_ID` | Blood Bowl support chat id |
-| `NUXT_BOT_LUBA_TOKEN` | Luba quiz bot |
-| `NUXT_BOT_LUBA_SPREADSHEET` | Luba questions sheet |
-| `NUXT_BOT_FLOODREADER_TOKEN` | Flood-reader bot (if enabled) |
 | `NUXT_BOT_SCHEDULE_TOKEN` | Club-schedule bot (`/start`, `/schedule`) |
 
-The optional bots also need a gitignored `creds.json` service-account key for
-Google Sheets.
+The separate Luba quiz bot is a standalone Rust project configured through its
+own `.env` and README; it is not part of the Nuxt app.
 
 ## Validation
 
